@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CrossProvince — buy a car in another province, register it at home</title>
+<meta name="description" content="CrossProvince: checklist and all-in cost calculator for buying a car from a dealer in Ontario or Nova Scotia and registering it in Quebec. Rules sourced and dated.">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="working-title" id="working-title-badge"></span>
+    <h1 id="page-title"></h1>
+    <p class="subtitle" id="page-subtitle"></p>
+    <p class="disclaimer" id="page-disclaimer"></p>
+  </header>
+
+  <main>
+    <section class="card no-print" aria-labelledby="form-title">
+      <h2 id="form-title"></h2>
+      <form id="calc-form">
+        <div class="grid">
+          <div>
+            <label for="route">Route</label>
+            <select id="route" name="route"></select>
+            <p class="hint" id="route-example"></p>
+          </div>
+          <div>
+            <label for="price">Vehicle price ($)</label>
+            <input type="number" id="price" name="price" min="0" step="1" inputmode="decimal">
+          </div>
+          <div>
+            <label for="dealer-fees">Dealer fees / admin ($)</label>
+            <input type="number" id="dealer-fees" name="dealerFees" min="0" step="1" inputmode="decimal">
+          </div>
+          <div>
+            <label for="estimated-value">SAAQ estimated value, if known ($) <span class="hint">optional, used cars</span></label>
+            <input type="number" id="estimated-value" name="estimatedValue" min="0" step="1" inputmode="decimal" placeholder="Leave blank if unknown">
+          </div>
+          <fieldset>
+            <legend>Condition</legend>
+            <div class="radio-row">
+              <label><input type="radio" name="condition" value="used" checked> Used</label>
+              <label><input type="radio" name="condition" value="new"> New</label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Fuel</legend>
+            <div class="radio-row">
+              <label><input type="radio" name="fuel" value="ev" checked> Electric / plug-in hybrid</label>
+              <label><input type="radio" name="fuel" value="gas"> Gas / diesel / hybrid</label>
+            </div>
+          </fieldset>
+          <div>
+            <label for="tax-path">Tax path</label>
+            <select id="tax-path" name="taxPath">
+              <option value="clean" selected>Clean: delivered to Quebec, or Quebec registration within 7 days of delivery</option>
+              <option value="late">Late: Quebec registration more than 7 days after delivery (full HST, possible CRA rebate)</option>
+            </select>
+          </div>
+          <fieldset>
+            <legend>Getting it home</legend>
+            <div class="radio-row">
+              <label><input type="radio" name="transport" value="drive" checked> Drive it (temporary permit)</label>
+              <label><input type="radio" name="transport" value="ship"> Ship it</label>
+            </div>
+          </fieldset>
+          <div>
+            <label for="travel-cost">Your travel or shipping cost ($)</label>
+            <input type="number" id="travel-cost" name="travelCost" min="0" step="1" inputmode="decimal">
+            <p class="hint">Enter your real number: flight/train + fuel + hotel, or a shipping quote.</p>
+          </div>
+          <div class="check-row">
+            <label><input type="checkbox" id="winter-tires" name="winterTires">
+              <span>Car does <strong>not</strong> come with winter tires <span class="hint">(adds an $800–$1,500 estimate; mandatory in Quebec Dec 1–Mar 15)</span></span></label>
+          </div>
+        </div>
+
+        <h3 style="margin-top:20px">Financing <span class="hint">(assumptions, not a quote)</span></h3>
+        <div class="grid">
+          <div>
+            <label for="down-payment">Down payment ($)</label>
+            <input type="number" id="down-payment" name="downPayment" min="0" step="1" inputmode="decimal">
+          </div>
+          <div>
+            <label for="rate">Assumed annual rate (%)</label>
+            <input type="number" id="rate" name="rate" min="0" step="0.01" inputmode="decimal">
+          </div>
+          <div>
+            <label for="term">Assumed term (months)</label>
+            <input type="number" id="term" name="term" min="0" step="1" inputmode="numeric">
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="results-title">
+      <h2 id="results-title"></h2>
+      <div id="results"></div>
+      <p class="assumption" id="results-note"></p>
+    </section>
+
+    <section class="card" aria-labelledby="checklist-title">
+      <h2 id="checklist-title"></h2>
+      <div id="checklist"></div>
+      <p class="no-print" style="margin-top:20px">
+        <button type="button" class="print" id="print-button"></button>
+      </p>
+    </section>
+  </main>
+
+  <footer id="page-footer"></footer>
+</div>
+
+<script src="js/strings.en.js"></script>
+<script src="js/data.js"></script>
+<script src="js/calculator.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

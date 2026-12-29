@@ -1,0 +1,14 @@
+# Secrets and local config — never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dependencies / build output (none required today)
+node_modules/
+dist/
+
+# OS / editor noise
+.DS_Store
+*.swp
