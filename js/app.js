@@ -26,7 +26,7 @@
   }
 
   /* Static text */
-  el("working-title-badge").textContent = S.workingTitleBadge;
+  el("wordmark").textContent = S.brand;
   el("page-title").textContent = S.title;
   el("page-subtitle").textContent = S.subtitle;
   el("page-disclaimer").textContent = S.disclaimer;
@@ -133,6 +133,12 @@
       row("Total paid including down payment (assumption)",
         money(r.financingLow.totalPaid) + " – " + money(r.financingHigh.totalPaid), "sub");
     }
+    el("summary-total").textContent = money(r.allInLow) + " – " + money(r.allInHigh);
+    el("summary-monthly").textContent = num("term") > 0
+      ? money(r.financingLow.monthly) + " – " + money(r.financingHigh.monthly) +
+        " /month, financed at an assumed " + num("rate") + "% over " + num("term") +
+        " months with " + money(num("down-payment")) + " down"
+      : "";
     el("results").innerHTML = '<table class="costs"><tbody>' + rows + "</tbody></table>";
     el("results-note").textContent =
       "Assumptions: dealer tax and QST are each calculated on price + dealer fees" +
@@ -154,9 +160,9 @@
     });
   }
 
-  function badge(confidence) {
-    var label = confidence === "confirm" ? "confirm in writing" : confidence;
-    return '<span class="badge ' + esc(confidence) + '">' + esc(label) + "</span>";
+  function confidenceText(confidence) {
+    return confidence === "confirm" ? "Confirm in writing" :
+      confidence.charAt(0).toUpperCase() + confidence.slice(1);
   }
 
   function renderChecklist(state) {
@@ -165,25 +171,18 @@
       var steps = state.route.steps.filter(function (s) {
         return s.phase === phase.id && stepVisible(s, state);
       });
-      var slots = D.affiliateSlots.filter(function (s) { return s.phase === phase.id; });
-      if (!steps.length && !slots.length) return;
+      if (!steps.length) return;
       html += "<h3>" + esc(phase.title) + "</h3><ol class=\"steps\">";
       steps.forEach(function (s) {
-        html += "<li><strong>" + esc(s.title) + "</strong> " + badge(s.confidence) +
-          "<br>" + esc(s.body) +
-          '<div class="step-meta">Source: <a href="' + esc(s.source.url) + '" rel="noopener">' +
+        html += '<li><div class="step-title">' + esc(s.title) + "</div>" +
+          '<div class="step-body">' + esc(s.body) + "</div>" +
+          '<div class="step-meta"><span class="confidence">' + esc(confidenceText(s.confidence)) +
+          '</span> · Source: <a href="' + esc(s.source.url) + '" rel="noopener">' +
           esc(s.source.label) + "</a> · last verified " + esc(s.verifiedDate) + "</div></li>";
       });
       html += "</ol>";
-      slots.forEach(function (slot) {
-        if (slot.id === "shipping" && state.transport !== "drive") {
-          /* still show: shipping is the chosen path */
-        }
-        html += '<div class="affiliate"><span class="slot-label">Referral placeholder</span>' +
-          "<h3>" + esc(slot.title) + "</h3><p>" + esc(slot.body) + "</p>" +
-          '<p><a href="#" rel="sponsored nofollow" aria-disabled="true">Placeholder link (not live)</a></p>' +
-          '<p class="disclosure">' + esc(S.affiliateDisclosure) + "</p></div>";
-      });
+      /* Affiliate slots (D.affiliateSlots) are not rendered until real,
+         disclosed referral links exist. Empty placeholders help no one. */
     });
     el("checklist").innerHTML = html;
   }
@@ -200,6 +199,7 @@
 
   function render() {
     var state = currentInput();
+    el("route-indicator").textContent = state.route.label;
     renderResults(state, calc(state.calcInput));
     renderChecklist(state);
     updateShareUrl(state);
