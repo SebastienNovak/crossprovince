@@ -27,14 +27,13 @@
 
   /* Static text */
   el("wordmark").textContent = S.brand;
-  el("page-title").textContent = S.title;
+  el("page-title").innerHTML = S.titleHtml || S.title;
   el("page-subtitle").textContent = S.subtitle;
   el("page-disclaimer").textContent = S.disclaimer;
   el("form-title").textContent = S.formTitle;
   el("results-title").textContent = S.resultsTitle;
   el("checklist-title").textContent = S.checklistTitle;
   el("print-button").textContent = S.printButton;
-  el("page-footer").textContent = S.footer;
   el("print-button").addEventListener("click", function () { window.print(); });
 
   /* Route select */
@@ -107,8 +106,11 @@
       rows += '<tr class="' + (cls || "") + '"><td>' + esc(label) +
         '</td><td class="amount">' + esc(amount) + "</td></tr>";
     }
+    function group(label) { rows += '<tr class="group"><td colspan="2">' + esc(label) + "</td></tr>"; }
+    group("The car");
     row("Vehicle price", money(r.price));
     row("Dealer fees / admin", money(r.dealerFees));
+    group("Tax");
     row(dealerTaxLabel, fmtExact.format(r.dealerTax));
     row("QST 9.975% (payable at the SAAQ" +
       (r.qstBase > r.taxableBase ? ", on estimated value " + money(r.qstBase) : "") + ")",
@@ -117,6 +119,7 @@
       row("Possible CRA rebate of provincial HST part (conditional, delayed — counted only in the low end)",
         "−" + money(r.possibleRebate), "sub");
     }
+    group("Getting it home and registered");
     if (state.condition === "used") row("SAAQ mechanical inspection (estimate)", range(r.inspection));
     row("Quebec registration + plate (estimate range)", range(r.registration));
     if (state.transport === "drive") row(route.costs.permit.label, range(r.permit));
@@ -125,6 +128,7 @@
     if (el("winter-tires").checked) row("Winter tires (estimate)", range(r.winterTires));
     row("All-in total", money(r.allInLow) + " – " + money(r.allInHigh), "total");
     if (num("term") > 0) {
+      group("Financing, on your assumptions");
       row("Financed monthly (assumed " + num("rate") + "% / " + num("term") + " months, " +
         money(num("down-payment")) + " down)",
         money(r.financingLow.monthly) + " – " + money(r.financingHigh.monthly) + " /month");
@@ -139,6 +143,8 @@
         " /month, financed at an assumed " + num("rate") + "% over " + num("term") +
         " months with " + money(num("down-payment")) + " down"
       : "";
+    el("summary-route").textContent = route.label + " · dealer purchase · " +
+      (clean ? "clean tax path" : "late tax path");
     el("results").innerHTML = '<table class="costs"><tbody>' + rows + "</tbody></table>";
     el("results-note").textContent =
       "Assumptions: dealer tax and QST are each calculated on price + dealer fees" +
@@ -167,20 +173,23 @@
 
   function renderChecklist(state) {
     var html = "";
-    D.phases.forEach(function (phase) {
+    D.phases.forEach(function (phase, phaseIndex) {
       var steps = state.route.steps.filter(function (s) {
         return s.phase === phase.id && stepVisible(s, state);
       });
       if (!steps.length) return;
-      html += "<h3>" + esc(phase.title) + "</h3><ol class=\"steps\">";
+      html += '<section class="phase"><div class="phase-head">' +
+        '<span class="phase-no">Phase ' + (phaseIndex + 1) + " of " + D.phases.length + "</span>" +
+        "<h3>" + esc(phase.title) + '</h3><p class="phase-count">' + steps.length +
+        (steps.length === 1 ? " step" : " steps") + '</p></div><ol class="steps">';
       steps.forEach(function (s) {
         html += '<li><div class="step-title">' + esc(s.title) + "</div>" +
           '<div class="step-body">' + esc(s.body) + "</div>" +
-          '<div class="step-meta"><span class="confidence">' + esc(confidenceText(s.confidence)) +
+          '<div class="step-meta"><span class="confidence' + (s.confidence === "confirm" ? " confirm" : "") + '">' + esc(confidenceText(s.confidence)) +
           '</span> · Source: <a href="' + esc(s.source.url) + '" rel="noopener">' +
           esc(s.source.label) + "</a> · last verified " + esc(s.verifiedDate) + "</div></li>";
       });
-      html += "</ol>";
+      html += "</ol></section>";
       /* Affiliate slots (D.affiliateSlots) are not rendered until real,
          disclosed referral links exist. Empty placeholders help no one. */
     });
@@ -199,7 +208,11 @@
 
   function render() {
     var state = currentInput();
-    el("route-indicator").textContent = state.route.label;
+    var codes = state.route.id.split("-");
+    el("route-from").textContent = codes[0].toUpperCase();
+    el("route-to").textContent = codes[1].toUpperCase();
+    el("route-words").textContent = state.route.label;
+    el("seven-day-hst").textContent = Math.round(state.route.tax.hstRate * 100) + "%";
     renderResults(state, calc(state.calcInput));
     renderChecklist(state);
     updateShareUrl(state);

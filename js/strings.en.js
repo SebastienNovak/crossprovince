@@ -8,8 +8,9 @@
     locale: "en-CA",
     brand: "CrossProvince",
     title: "Buy a car in another province, register it at home",
+    titleHtml: "Buy a car in another province, register it <em>at home</em>.",
     subtitle:
-      "A worksheet and checklist for buying from a dealer in Ontario or Nova Scotia and registering the car in Quebec: what the tax actually is, what you pay at the SAAQ, and what to do in what order. Every rule links to its official source and shows when it was last checked.",
+      "The car is cheaper two provinces over. The tax, the permit, the inspection and the SAAQ are where that saving goes to die. This worksheet prices the whole trip home — dealer in Ontario or Nova Scotia, registered in Quebec — and the checklist puts every step in the order it actually happens. Each rule links to its official source.",
     disclaimer:
       "General information, not legal or tax advice. Rules change and your case may differ. Get the tax treatment from the dealer in writing and confirm your document list with the SAAQ before you pay. Nothing you type leaves your browser.",
     formTitle: "Your numbers",

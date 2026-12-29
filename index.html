@@ -5,18 +5,52 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CrossProvince — buy a car in another province, register it at home</title>
 <meta name="description" content="CrossProvince: a checklist and all-in cost worksheet for buying a car from a dealer in Ontario or Nova Scotia and registering it in Quebec. Every rule sourced and dated.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CrossProvince">
+<meta property="og:title" content="CrossProvince — buy a car in another province, register it at home">
+<meta property="og:description" content="What the tax actually is, what you pay at the SAAQ, and what to do in what order. Ontario and Nova Scotia dealer purchases, registered in Quebec. Every rule sourced and dated.">
+<meta property="og:url" content="https://crossprovince.ca/">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 40'%3E%3Crect x='2' y='2' width='60' height='36' rx='6' fill='%23f7f3ea' stroke='%231b1712' stroke-width='3'/%3E%3Ccircle cx='10' cy='10' r='2.4' fill='%231b1712'/%3E%3Ccircle cx='54' cy='10' r='2.4' fill='%231b1712'/%3E%3Cpath d='M10 27h34' stroke='%238f2a20' stroke-width='4' stroke-dasharray='7 5'/%3E%3Cpath d='M44 20l9 7-9 7z' fill='%238f2a20'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
 <div class="wrap">
   <header class="masthead">
     <div class="masthead-row">
-      <span class="wordmark" id="wordmark"></span>
-      <span class="route-indicator" id="route-indicator" aria-live="polite"></span>
+      <span class="brand">
+        <svg class="plate-mark" viewBox="0 0 64 40" aria-hidden="true" focusable="false">
+          <rect x="2" y="2" width="60" height="36" rx="6"></rect>
+          <circle cx="10" cy="10" r="2.4"></circle>
+          <circle cx="54" cy="10" r="2.4"></circle>
+          <path class="plate-road" d="M10 27h34"></path>
+          <path class="plate-arrow" d="M44 20l9 7-9 7z"></path>
+        </svg>
+        <span class="wordmark" id="wordmark"></span>
+      </span>
+      <span class="route-strip" id="route-indicator" aria-live="polite">
+        <span class="route-code" id="route-from">NS</span>
+        <span class="route-road" aria-hidden="true"></span>
+        <span class="route-code route-code-home" id="route-to">QC</span>
+        <span class="route-words" id="route-words"></span>
+      </span>
     </div>
-    <h1 id="page-title"></h1>
-    <p class="lede" id="page-subtitle"></p>
-    <p class="note" id="page-disclaimer"></p>
+
+    <div class="hero">
+      <div class="hero-main">
+        <p class="kicker">Interprovincial car buying, without the tax surprise</p>
+        <h1 id="page-title"></h1>
+        <p class="lede" id="page-subtitle"></p>
+        <p class="note" id="page-disclaimer"></p>
+      </div>
+      <aside class="seven-day" aria-labelledby="seven-day-title">
+        <p class="seven-day-number">7<span>days</span></p>
+        <h2 class="seven-day-title" id="seven-day-title">The deadline that decides your tax bill</h2>
+        <p>Register the car in Quebec <strong>within 7 days of taking delivery</strong> — or have it delivered to Quebec — and the dealer collects GST 5% only. QST 9.975% is due at the SAAQ.</p>
+        <p>Miss the window and the dealer must collect the full <span id="seven-day-hst">14%</span> HST, with QST still due on top. The provincial part is only recoverable later, by rebate, if you qualify.</p>
+        <p class="seven-day-source">Source: <a href="https://www.canada.ca/en/revenue-agency/services/forms-publications/publications/gi-119/harmonized-sales-tax-new-place-supply-rule-sales-specified-motor-vehicles.html" rel="noopener">CRA GI-119</a> · verified 2026-12-29</p>
+      </aside>
+    </div>
   </header>
 
   <main>
@@ -31,29 +65,29 @@
           </div>
           <div class="grid">
             <div class="field">
-              <label for="price">Vehicle price ($)</label>
-              <input type="number" id="price" name="price" min="0" step="1" inputmode="decimal">
+              <label for="price">Vehicle price</label>
+              <span class="money"><span aria-hidden="true">$</span><input type="number" id="price" name="price" min="0" step="1" inputmode="decimal"></span>
             </div>
             <div class="field">
-              <label for="dealer-fees">Dealer fees / admin ($)</label>
-              <input type="number" id="dealer-fees" name="dealerFees" min="0" step="1" inputmode="decimal">
+              <label for="dealer-fees">Dealer fees / admin</label>
+              <span class="money"><span aria-hidden="true">$</span><input type="number" id="dealer-fees" name="dealerFees" min="0" step="1" inputmode="decimal"></span>
             </div>
             <div class="field field-wide">
-              <label for="estimated-value">SAAQ estimated value, if known ($) <span class="hint">optional, used cars</span></label>
-              <input type="number" id="estimated-value" name="estimatedValue" min="0" step="1" inputmode="decimal" placeholder="Leave blank if unknown">
+              <label for="estimated-value">SAAQ estimated value, if known <span class="hint">optional, used cars</span></label>
+              <span class="money"><span aria-hidden="true">$</span><input type="number" id="estimated-value" name="estimatedValue" min="0" step="1" inputmode="decimal" placeholder="Leave blank if unknown"></span>
             </div>
             <fieldset class="field">
               <legend>Condition</legend>
-              <div class="radio-row">
-                <label><input type="radio" name="condition" value="used" checked> Used</label>
-                <label><input type="radio" name="condition" value="new"> New</label>
+              <div class="seg">
+                <label><input type="radio" name="condition" value="used" checked><span>Used</span></label>
+                <label><input type="radio" name="condition" value="new"><span>New</span></label>
               </div>
             </fieldset>
             <fieldset class="field">
               <legend>Fuel</legend>
-              <div class="radio-row">
-                <label><input type="radio" name="fuel" value="ev" checked> Electric / plug-in hybrid</label>
-                <label><input type="radio" name="fuel" value="gas"> Gas / diesel / hybrid</label>
+              <div class="seg">
+                <label><input type="radio" name="fuel" value="ev" checked><span>Electric / plug-in</span></label>
+                <label><input type="radio" name="fuel" value="gas"><span>Gas / diesel / hybrid</span></label>
               </div>
             </fieldset>
             <div class="field field-wide">
@@ -65,14 +99,15 @@
             </div>
             <fieldset class="field">
               <legend>Getting it home</legend>
-              <div class="radio-row">
-                <label><input type="radio" name="transport" value="drive" checked> Drive it (temporary permit)</label>
-                <label><input type="radio" name="transport" value="ship"> Ship it</label>
+              <div class="seg">
+                <label><input type="radio" name="transport" value="drive" checked><span>Drive it</span></label>
+                <label><input type="radio" name="transport" value="ship"><span>Ship it</span></label>
               </div>
+              <p class="hint">Driving means a temporary permit from the selling province.</p>
             </fieldset>
             <div class="field">
-              <label for="travel-cost">Your travel or shipping cost ($)</label>
-              <input type="number" id="travel-cost" name="travelCost" min="0" step="1" inputmode="decimal">
+              <label for="travel-cost">Your travel or shipping cost</label>
+              <span class="money"><span aria-hidden="true">$</span><input type="number" id="travel-cost" name="travelCost" min="0" step="1" inputmode="decimal"></span>
               <p class="hint">Your real number: flight/train + fuel + hotel, or a shipping quote.</p>
             </div>
             <div class="field field-wide check-row">
@@ -84,8 +119,8 @@
           <h3 class="subhead">Financing <span class="hint">(assumptions, not a quote)</span></h3>
           <div class="grid grid-3">
             <div class="field">
-              <label for="down-payment">Down payment ($)</label>
-              <input type="number" id="down-payment" name="downPayment" min="0" step="1" inputmode="decimal">
+              <label for="down-payment">Down payment</label>
+              <span class="money"><span aria-hidden="true">$</span><input type="number" id="down-payment" name="downPayment" min="0" step="1" inputmode="decimal"></span>
             </div>
             <div class="field">
               <label for="rate">Assumed annual rate (%)</label>
@@ -102,9 +137,10 @@
       <section class="results" aria-labelledby="results-title">
         <h2><span class="section-no">2</span> <span id="results-title"></span></h2>
         <div class="summary">
-          <p class="summary-label">All-in total</p>
+          <p class="summary-label">All-in, door to door</p>
           <p class="summary-total" id="summary-total"></p>
           <p class="summary-monthly" id="summary-monthly"></p>
+          <p class="summary-route" id="summary-route"></p>
         </div>
         <div id="results"></div>
         <p class="assumption" id="results-note"></p>
@@ -113,6 +149,7 @@
 
     <section class="checklist" aria-labelledby="checklist-title">
       <h2><span class="section-no">3</span> <span id="checklist-title"></span></h2>
+      <p class="checklist-intro">Print this and take it with you. It is written in the order the problems actually arrive.</p>
       <div id="checklist"></div>
       <p class="no-print print-row">
         <button type="button" class="print" id="print-button"></button>
@@ -120,7 +157,15 @@
     </section>
   </main>
 
-  <footer id="page-footer"></footer>
+  <footer class="colophon">
+    <p class="colophon-brand">CrossProvince</p>
+    <p>An open-source worksheet, personally owned and published under the
+      <a href="https://github.com/SebastienNovak/crossprovince/blob/prod/LICENSE" rel="noopener">Mozilla Public License 2.0</a>.
+      Source and issues: <a href="https://github.com/SebastienNovak/crossprovince" rel="noopener">github.com/SebastienNovak/crossprovince</a>.</p>
+    <p>Rules last verified <strong>2026-12-29</strong> against SAAQ, Revenu Québec, CRA, Ontario.ca, novascotia.ca and Québec.ca.
+      No account, no analytics, no tracking — nothing you type leaves your browser.
+      Found an error? The source link on each step is the place to check it, and the repository is the place to report it.</p>
+  </footer>
 </div>
 
 <script src="js/strings.en.js"></script>
