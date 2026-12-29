@@ -23,6 +23,7 @@ CrossProvince. Early public MVP; no affiliate accounts exist yet.
       domains not purchased yet)
 - [x] Public repository: https://github.com/SebastienNovak/crossprovince
       (personally owned, MPL-2.0)
+- [x] Live on GitHub Pages: https://sebastiennovak.github.io/crossprovince/
 - [ ] Decide hosting (GitHub Pages / Cloudflare Pages) and analytics
       (privacy-friendly, e.g. Cloudflare Web Analytics)
 - [ ] Affiliate accounts only after the site is live and traffic is

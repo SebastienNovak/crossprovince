@@ -2,6 +2,8 @@
 
 Buy a car in another province, register it at home.
 
+**Live:** https://sebastiennovak.github.io/crossprovince/
+
 A checklist and all-in cost calculator for buying a car from a dealer in
 another province and registering it at home. First routes: **Nova Scotia →
 Quebec** and **Ontario → Quebec** (dealer purchase).
