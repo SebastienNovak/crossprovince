@@ -26,6 +26,7 @@ Preview staging locally instead:
 python3 -m http.server 8000
 # open http://localhost:8000
 node tests/calculator.test.js
+node tests/ui.test.js
 ```
 
 ## Rules for changes

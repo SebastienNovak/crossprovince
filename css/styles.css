@@ -21,7 +21,7 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/.
   --accent-tint: #e7f0ea;
   --on-accent: #ffffff;
   --danger: #a63a1f;
-  --focus-ring: rgba(23, 92, 64, .4);
+  --focus-ring: #175c40; /* solid: 7.3:1 on --bg */
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --header-h: 52px;
   --progress-h: 40px;
@@ -42,7 +42,7 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/.
     --accent-tint: #1c2e25;
     --on-accent: #0b1510;
     --danger: #e07a5a;
-    --focus-ring: rgba(76, 175, 131, .45);
+    --focus-ring: #4caf83; /* solid: 6.9:1 on --bg */
   }
 }
 * { box-sizing: border-box; }
@@ -166,6 +166,11 @@ legend, .field label {
   margin: 8px 0 0; min-height: 20px; visibility: hidden;
 }
 .field-error.is-visible { visibility: visible; }
+.field-warning {
+  color: var(--danger); font-size: 14px; font-weight: 600; line-height: 1.4;
+  margin: 8px 0 0;
+}
+.transport-hint { margin-top: 10px; }
 
 /* Inputs */
 .money, .plain-input {
@@ -230,6 +235,13 @@ legend, .field label {
   content: ""; position: absolute; inset: 5px; border-radius: 50%;
   background: var(--on-accent);
 }
+/* Landing province rows: destination and origin are separate screens
+   (one thing per screen). Compact rows; the origin matching the
+   destination is disabled in place with a "Same province" hint —
+   exactly one row carries the hint, so list height never changes. */
+.row-compact { min-height: 52px; padding-top: 10px; padding-bottom: 10px; }
+.row.is-disabled { opacity: .42; cursor: not-allowed; }
+.row.is-disabled input { cursor: not-allowed; }
 .row-text { display: block; min-width: 0; }
 .row-title { display: block; font-size: 17px; font-weight: 600; line-height: 1.35; }
 .row-sub { display: block; color: var(--ink-2); font-size: 14px; line-height: 1.4; margin-top: 2px; }
@@ -306,6 +318,12 @@ legend, .field label {
   margin: 16px 0 0; padding-top: 16px; border-top: 1px solid var(--line);
   font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums;
 }
+.summary-monthly-late {
+  margin: 8px 0 0; font-weight: 600; color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.summary-monthly-late:empty { display: none; }
+.print-assumptions, .print-guard { display: none; }
 .range-note { margin: 12px 0 0; color: var(--ink-2); font-size: 14px; line-height: 1.45; }
 .cash-line { margin: 12px 0 0; font-size: 15px; font-weight: 600; line-height: 1.45; }
 .assumptions {
@@ -335,7 +353,6 @@ table.costs tr.sub td { color: var(--ink-2); font-size: 14px; }
 .assumption { color: var(--ink-2); font-size: 14px; line-height: 1.45; margin: 16px 0 0; }
 
 /* Checklist */
-.print-total { display: none; }
 .confidence-legend { color: var(--ink-2); font-size: 14px; line-height: 1.45; margin: -12px 0 20px; }
 .phase-bar {
   display: flex; background: var(--surface-2); border-radius: 12px; padding: 3px;
@@ -433,11 +450,15 @@ li.is-done .step-title { color: var(--ink-2); }
   .no-print, .step-nav, .progress, .phase-bar, .detail-toggle,
   .back-slot, .assumptions, .colophon { display: none !important; }
   .step { display: none !important; min-height: 0; }
-  .step[data-step="6"], .step[data-step="7"] { display: block !important; }
+  body.print-ready .step[data-step="6"],
+  body.print-ready .step[data-step="7"] { display: block !important; }
+  body:not(.print-ready) .print-guard { display: block; font-size: 12pt; }
+  body.print-ready .print-assumptions {
+    display: block; font-size: 10.5pt; line-height: 1.5; margin: 12px 0 0;
+  }
   .step[data-step="6"] h2 { display: none; }
   .step-detail { display: block !important; }
   .phase { display: block !important; padding-top: 20px; }
-  .print-total { display: block; font-weight: 700; font-size: 13pt; margin: 0 0 8px; }
   .summary { border: 1.5px solid #000; }
   ol.steps { border: 0; border-radius: 0; overflow: visible; }
   ol.steps li { break-inside: avoid; padding: 10px 0; }
@@ -449,6 +470,7 @@ li.is-done .step-title { color: var(--ink-2); }
 }
 
 .progress-fill.fill-0 { width: 0; }
+.progress-fill.fill-0b { width: 10%; }
 .progress-fill.fill-1 { width: 20%; }
 .progress-fill.fill-2 { width: 40%; }
 .progress-fill.fill-3 { width: 60%; }
