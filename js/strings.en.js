@@ -13,8 +13,8 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/.
   global.CPStrings = {
     locale: "en-CA",
     brand: "CrossProvince",
-    stepNames: ["Start", "The car", "What kind of car", "Getting it home",
-      "The 7-day tax rule", "Paying for it", "The number", "The checklist"],
+    stepNames: ["Dealer province", "Price", "Car type", "Getting home",
+      "Tax timing", "Payment", "Estimated total", "Checklist"],
     affiliateDisclosure:
       "Disclosure: this link may earn a referral fee at no extra cost to you.",
   };
