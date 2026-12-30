@@ -1,4 +1,9 @@
-/* app.js — step-by-step process: form -> calculator -> number -> checklist.
+/*
+This Source Code Form is subject to the terms of the Mozilla Public
+License, v. 2.0. If a copy of the MPL was not distributed with this
+file, You can obtain one at https://mozilla.org/MPL/2.0/.
+*/
+/* app.js — step-by-step process: questions -> number -> checklist.
    One screen at a time. Math lives in calculator.js, rules in data.js. */
 (function () {
   "use strict";
@@ -12,6 +17,7 @@
   var fmtExact = new Intl.NumberFormat(S.locale, {
     style: "currency", currency: "CAD", minimumFractionDigits: 2, maximumFractionDigits: 2,
   });
+  var fmtNum = new Intl.NumberFormat(S.locale, { maximumFractionDigits: 0 });
   function money(n) { return fmt.format(n); }
   function range(r) {
     if (r.low === r.high) {
@@ -25,6 +31,7 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
+  function safeUrl(u) { return /^https:\/\//.test(u) ? u : "#"; }
   function radio(name) {
     var checked = document.querySelector('input[name="' + name + '"]:checked');
     return checked ? checked.value : null;
@@ -33,10 +40,29 @@
     var input = document.querySelector('input[name="' + name + '"][value="' + value + '"]');
     if (input) input.checked = true;
   }
-  function num(id) { return Number(el(id).value) || 0; }
+  /* Parse user numbers: grouping commas/spaces stripped, comma decimal
+     accepted (francophone rate entry). Blank/garbage -> 0; the price
+     field is validated separately so blank never becomes a $0 total. */
+  function parseNum(raw) {
+    raw = String(raw || "").trim().replace(/[\s$]/g, "");
+    if (!raw) return 0;
+    if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(raw)) raw = raw.replace(/,/g, "");
+    else if (/^\d+,\d{1,2}$/.test(raw)) raw = raw.replace(",", ".");
+    else raw = raw.replace(/,/g, "");
+    var n = Number(raw);
+    return isFinite(n) && n > 0 ? n : 0;
+  }
+  function num(id) { return parseNum(el(id).value); }
+  function rawInvalid(id) {
+    var raw = String(el(id).value || "").trim();
+    return raw !== "" && parseNum(raw) === 0 && !/^0([.,]0+)?$/.test(raw.replace(/[\s$]/g, ""));
+  }
+  function setMoney(id, value) {
+    el(id).value = value ? fmtNum.format(value) : "";
+  }
 
   /* One plain sentence per checklist step. Full text stays in data.js,
-     behind "Source & details". Presentation only — rules unchanged. */
+     behind "Details". Presentation only — rules unchanged. */
   var SHORT = {
     "Understand the two tax paths before you sign":
       "Register in Quebec within 7 days, or the tax bill jumps.",
@@ -53,7 +79,7 @@
     "New vehicle: no mechanical inspection":
       "New cars skip the inspection — bring the NVIS instead.",
     "Winter tires in Quebec, Dec 1 to Mar 15":
-      "Mandatory Dec 1 – Mar 15 in Quebec.",
+      "Budget $800–$1,500 if they aren't included.",
     "Register at the SAAQ and pay QST there":
       "Bring your documents. QST is paid at the SAAQ.",
     "Registration fees: budget a range, not a single number":
@@ -67,41 +93,63 @@
     "Get the Nova Scotia title paperwork":
       "Get the signed registration / title-transfer form.",
     "Nova Scotia In-Transit Permit: $13.20, 24 hours, one move":
-      "$13.20, 24 hours, one move. Tight for Montreal.",
+      "$13.20, 24 hours, one move. Quebec validity not confirmed — ask the SAAQ.",
     "Ontario HST is 13% — the clean path avoids the provincial part":
       "Within 7 days: GST 5% only. Late: full 13% HST.",
     "Ontario dealer paperwork":
       "Bill of sale needs VIN, price, tax and the dealer's HST number.",
     "Ontario Special Permit: $23.50, 10 days":
-      "$23.50, 10 days, in person at ServiceOntario.",
+      "$23.50, 10 days, in person. Quebec validity not confirmed — ask the SAAQ.",
   };
-  var PHASE_SHORT = {
-    "before-pay": "Before you pay",
-    "before-drive": "Before you drive",
-    "after-arrive": "After you arrive",
-    "registration": "Registration",
+  var PHASE_TAB = {
+    "before-pay": "Pay",
+    "before-drive": "Drive",
+    "after-arrive": "Arrive",
+    "registration": "Register",
   };
 
   /* ---------- State ---------- */
   var params = new URLSearchParams(window.location.search);
-  var financingOn = true;
   var currentStep = 0;
   var currentPhase = 0;
+  var priceDirty = false, feesDirty = false, fromSharedLink = false;
+  var checkedSteps = {}; /* session only; prints as empty boxes */
+  var openDetails = {};
+  var checklistSig = "";
 
   function routeId() { return radio("route") || "ns-qc"; }
+  function financingOn() { return radio("paying") !== "cash"; }
 
+  function saneParam(name, fallback) {
+    var n = Number(params.get(name));
+    return isFinite(n) && n > 0 && n <= 10000000 ? n : fallback;
+  }
   function setExample(id) {
     var ex = D.routes[id].example;
-    el("price").value = params.get("price") || ex.price;
-    el("dealer-fees").value = params.get("fees") || ex.dealerFees;
+    if (!priceDirty) setMoney("price", saneParam("price", ex.price));
+    if (!feesDirty) setMoney("dealer-fees", saneParam("fees", ex.dealerFees));
+  }
+  function isExample() {
+    var ex = D.routes[routeId()].example;
+    return num("price") === ex.price && num("dealer-fees") === ex.dealerFees &&
+      radio("condition") === "used" && radio("fuel") === "ev" &&
+      radio("transport") === "drive" && num("travel-cost") === 0 &&
+      radio("winter") === "included" && radio("tax-answer") === "unsure" &&
+      financingOn() && num("down-payment") === 0 &&
+      num("rate") === 7.99 && num("term") === 84;
   }
 
-  if (D.routes[params.get("route")]) setRadio("route", params.get("route"));
+  var routeParam = params.get("route");
+  if (routeParam === "ns-qc" || routeParam === "on-qc") setRadio("route", routeParam);
+  (function () {
+    var ex = D.routes[routeId()].example;
+    var pp = saneParam("price", ex.price), pf = saneParam("fees", ex.dealerFees);
+    if (pp !== ex.price) { priceDirty = true; fromSharedLink = true; }
+    if (pf !== ex.dealerFees) { feesDirty = true; fromSharedLink = true; }
+  })();
   setExample(routeId());
-  el("travel-cost").value = 0;
-  el("down-payment").value = 0;
-  el("rate").value = 7.99;
-  el("term").value = 84;
+  el("rate").value = "7.99";
+  el("term").value = "84";
   el("wordmark").textContent = S.brand;
 
   function currentInput() {
@@ -109,10 +157,9 @@
     var condition = radio("condition");
     var transport = radio("transport");
     var taxAnswer = radio("tax-answer") || "yes";
-    /* yes / not sure -> clean path math; "not sure" also shows the late
-       number on the result screen. no -> late path. */
     var taxPath = taxAnswer === "no" ? "late" : "clean";
     var clean = taxPath === "clean";
+    var fin = financingOn();
     return {
       route: route, condition: condition, fuel: radio("fuel"),
       transport: transport, taxAnswer: taxAnswer, taxPath: taxPath,
@@ -128,9 +175,9 @@
         permit: transport === "drive" ? route.costs.permit : null,
         travelOrShipping: num("travel-cost"),
         winterTires: radio("winter") === "not-included" ? route.costs.winterTires : null,
-        downPayment: financingOn ? num("down-payment") : 0,
+        downPayment: fin ? num("down-payment") : 0,
         annualRatePct: num("rate"),
-        termMonths: financingOn ? num("term") : 0,
+        termMonths: fin ? num("term") : 0,
       },
     };
   }
@@ -139,7 +186,7 @@
   function renderResults(state, r) {
     var route = state.route;
     var clean = state.taxPath === "clean";
-    var showFinancing = financingOn && num("term") > 0;
+    var showFinancing = financingOn() && num("term") > 0;
     var rows = "";
     function row(label, amount, cls) {
       rows += '<tr class="' + (cls || "") + '"><td>' + esc(label) +
@@ -167,7 +214,7 @@
     row(state.transport === "drive" ? "Your travel cost" : "Your shipping cost",
       money(r.travelOrShipping));
     if (radio("winter") === "not-included") row("Winter tires (estimate)", range(r.winterTires));
-    row("All-in total", money(r.allInLow) + " – " + money(r.allInHigh), "total");
+    row("Estimated total", money(r.allInLow) + " – " + money(r.allInHigh), "total");
     if (showFinancing) {
       group("Financing, on your assumptions");
       row("Monthly (assumed " + num("rate") + "% / " + num("term") + " months, " +
@@ -178,26 +225,54 @@
       row("Total paid, down payment included (assumption)",
         money(r.financingLow.totalPaid) + " – " + money(r.financingHigh.totalPaid), "sub");
     }
+
+    el("summary-label").textContent = isExample() ? "Example total" : "Estimated total";
     el("summary-total").textContent = money(r.allInLow) + " – " + money(r.allInHigh);
+    var rangeParts = [];
+    if (state.condition === "used") rangeParts.push("inspection");
+    rangeParts.push("registration");
+    if (radio("winter") === "not-included") rangeParts.push("winter tires");
+    el("range-note").textContent =
+      "Range covers " + rangeParts.join(", ") + " estimates" +
+      (state.taxPath === "late" ? " and the possible CRA rebate (low end only)" : "") +
+      ". Not included: insurance, luxury surcharge, EV incentives." +
+      " QST and registration are usually cash at the SAAQ — about " +
+      money(r.qst + r.registration.low) + "–" + money(r.qst + r.registration.high) +
+      " you'll need in hand.";
     el("summary-monthly").textContent = showFinancing
       ? money(r.financingLow.monthly) + " – " + money(r.financingHigh.monthly) +
         " /month · assumed " + num("rate") + "% over " + num("term") +
         " months · " + money(num("down-payment")) + " down"
       : "Paying cash.";
-    el("summary-route").textContent = route.label + " · " +
-      (state.taxAnswer === "yes" ? "registered within 7 days" :
-       state.taxAnswer === "no" ? "registered after 7 days" : "assuming within 7 days");
-    el("print-total").textContent = "All-in: " + money(r.allInLow) + " – " + money(r.allInHigh) +
-      " · " + route.label;
+    el("print-total").textContent = (isExample() ? "Example total: " : "Estimated total: ") +
+      money(r.allInLow) + " – " + money(r.allInHigh) + " · " + route.label;
     el("results").innerHTML = '<table class="costs"><tbody>' + rows + "</tbody></table>";
     el("results-note").textContent =
       "Tax is calculated on price + dealer fees" +
       (r.qstBase > r.taxableBase ? " (QST on the higher estimated value)" : "") +
       ". Inspection, registration and winter tires are estimates. " +
-      "Luxury surcharge and EV incentives are not included" +
+      "Insurance, the luxury surcharge and EV incentives are not included" +
       (state.fuel === "ev"
         ? " — EVs are currently exempt from the surcharge on the $40,000–$75,000 portion (changes Jan 1, 2027)."
         : " — see the surcharge step if the car is worth over $40,000.");
+
+    /* Assumptions strip: check-answers, compressed. Tap to edit. */
+    var chunks = [
+      [route.label, 0],
+      ["Price " + money(num("price")), 1],
+      [state.condition === "used" ? "Used" : "New", 2],
+      [state.fuel === "ev" ? "Plug-in" : "Not plug-in", 2],
+      [state.transport === "drive" ? "Driving" : "Shipping", 3],
+      [(state.transport === "drive" ? "Travel " : "Shipping ") + money(num("travel-cost")), 3],
+      [radio("winter") === "included" ? "Winter tires included" : "Winter tires to buy", 3],
+      [state.taxAnswer === "yes" ? "Registered within 7 days" :
+       state.taxAnswer === "no" ? "Registered after 7 days" : "7 days: not sure", 4],
+      [showFinancing ? "Financing" : "Cash", 5],
+    ];
+    el("assumptions").innerHTML = "Based on: " + chunks.map(function (c) {
+      return '<button type="button" data-go="' + c[1] + '" aria-label="' +
+        esc(c[0]) + ' — change">' + esc(c[0]) + "</button>";
+    }).join(" · ");
 
     /* "Not sure" gets both numbers, plainly. */
     var note = el("unsure-note");
@@ -222,12 +297,16 @@
     if (!step.when) return true;
     return step.when.every(function (tag) {
       if (tag === "used" || tag === "new") return state.condition === tag;
-      if (tag === "drive") return state.transport === "drive";
+      if (tag === "drive") return state.transport === "drive" ||
+        step.title.indexOf("insurance") !== -1;
       if (tag === "late-tax") return state.taxPath === "late" || state.taxAnswer === "unsure";
       return true;
     });
   }
-  function confidenceText(c) {
+  function confidenceText(c, title) {
+    if (c === "verified" && /inspection|Winter tires/.test(title)) {
+      return "Verified rule · estimate price";
+    }
     return c === "confirm" ? "Confirm in writing" :
       c.charAt(0).toUpperCase() + c.slice(1);
   }
@@ -243,126 +322,230 @@
   }
 
   function renderChecklist(state) {
+    var sig = [state.route.id, state.condition, state.transport,
+      state.taxPath, state.taxAnswer, currentPhase].join("|");
+    if (sig === checklistSig) return;
+    checklistSig = sig;
     var phases = visiblePhases(state);
+    el("phase-count").textContent =
+      phases.length === 4 ? "Four phases" : phases.length + " phases";
     if (currentPhase >= phases.length) currentPhase = phases.length - 1;
     if (currentPhase < 0) currentPhase = 0;
 
-    el("phase-tabs").innerHTML = phases.map(function (p, i) {
-      return '<button type="button" role="tab" class="phase-tab' +
-        (i === currentPhase ? " is-active" : "") + '" data-phase="' + i + '"' +
-        ' aria-selected="' + (i === currentPhase) + '">' +
-        esc(PHASE_SHORT[p.phase.id] || p.phase.title) + "</button>";
+    el("phase-bar").innerHTML = phases.map(function (p, i) {
+      return '<button type="button" data-phase="' + i + '"' +
+        (i === currentPhase ? ' aria-current="step"' : "") +
+        ' aria-label="' + esc(PHASE_TAB[p.phase.id] || p.phase.title) +
+        " — " + esc(p.phase.title) + '">' +
+        esc(PHASE_TAB[p.phase.id] || p.phase.title) + "</button>";
     }).join("");
 
     el("checklist").innerHTML = phases.map(function (p, i) {
       var steps = p.steps.map(function (s, j) {
+        var key = p.phase.id + ":" + s.title;
         var detailId = "step-detail-" + i + "-" + j;
-        return "<li>" +
-          '<div class="step-title">' + esc(s.title) + "</div>" +
+        var checkId = "step-check-" + i + "-" + j;
+        var done = Boolean(checkedSteps[key]);
+        return '<li class="' + (done ? "is-done" : "") + '">' +
+          '<div class="step-head">' +
+            '<input type="checkbox" class="step-check" id="' + checkId +
+              '" data-check="' + esc(key) + '"' + (done ? " checked" : "") + ">" +
+            '<label class="step-title" for="' + checkId + '">' + esc(s.title) + "</label>" +
+          "</div>" +
           '<p class="step-short">' + esc(SHORT[s.title] || s.body.split(". ")[0] + ".") + "</p>" +
-          '<button type="button" class="detail-toggle" aria-expanded="false" aria-controls="' +
-            detailId + '">Source &amp; details</button>' +
-          '<div class="step-detail" id="' + detailId + '" hidden>' +
+          '<p class="step-meta"><span class="confidence' +
+            (s.confidence === "confirm" ? " confirm" : "") + '">' +
+            esc(confidenceText(s.confidence, s.title)) + '</span> · <a href="' +
+            esc(safeUrl(s.source.url)) + '" rel="noopener noreferrer">' + esc(s.source.label) +
+            "</a> · verified " + esc(s.verifiedDate) + "</p>" +
+          '<button type="button" class="detail-toggle" aria-expanded="' +
+            Boolean(openDetails[key]) + '" aria-controls="' + detailId +
+            '" data-detail="' + esc(key) + '">Details: ' + esc(s.title) + "</button>" +
+          '<div class="step-detail" id="' + detailId + '"' +
+            (openDetails[key] ? "" : " hidden") + ">" +
             '<p class="step-body">' + esc(s.body) + "</p>" +
-            '<p class="step-meta"><span class="confidence' +
-              (s.confidence === "confirm" ? " confirm" : "") + '">' +
-              esc(confidenceText(s.confidence)) + '</span> · Source: <a href="' +
-              esc(s.source.url) + '" rel="noopener">' + esc(s.source.label) +
-              "</a> · verified " + esc(s.verifiedDate) + "</p>" +
           "</div></li>";
       }).join("");
       return '<section class="phase' + (i === currentPhase ? " is-active" : "") +
         '" aria-label="' + esc(p.phase.title) + '">' +
-        '<p class="phase-no">Phase ' + (i + 1) + " of " + phases.length + "</p>" +
-        "<h3>" + esc(p.phase.title) + "</h3>" +
+        "<h3 tabindex=\"-1\">" + esc(p.phase.title) + "</h3>" +
         '<ol class="steps">' + steps + "</ol></section>";
       /* Affiliate slots (D.affiliateSlots) are not rendered until real,
          disclosed referral links exist. Empty placeholders help no one. */
     }).join("");
 
     var next = el("next-phase");
-    next.textContent = currentPhase >= phases.length - 1 ? "Back to start" : "Next phase";
+    if (currentPhase >= phases.length - 1) {
+      next.textContent = "Done — back to the total";
+    } else {
+      next.textContent = "Next: " + phases[currentPhase + 1].phase.title;
+    }
   }
 
   /* ---------- Steps / navigation ---------- */
   var sections = Array.prototype.slice.call(document.querySelectorAll(".step"));
+  var QUESTION_STEPS = 5; /* steps 1..5 are questions; 6 number, 7 checklist */
 
-  function updateShareUrl(state) {
+  function shareUrl() {
+    var p = new URLSearchParams();
+    p.set("route", routeId());
+    p.set("price", String(num("price")));
+    p.set("fees", String(num("dealer-fees")));
+    return window.location.pathname + "?" + p.toString() + "#step-" + currentStep;
+  }
+  function updateShareUrl(push) {
     try {
-      var p = new URLSearchParams();
-      p.set("route", state.route.id);
-      p.set("price", String(num("price")));
-      p.set("fees", String(num("dealer-fees")));
-      window.history.replaceState(null, "",
-        window.location.pathname + "?" + p.toString() + "#step-" + currentStep);
+      if (push) window.history.pushState({ step: currentStep }, "", shareUrl());
+      else window.history.replaceState({ step: currentStep }, "", shareUrl());
     } catch (e) { /* file:// in some browsers: sharing params are optional */ }
   }
 
   function render() {
     var state = currentInput();
     var codes = state.route.id.split("-");
-    el("route-from").textContent = codes[0].toUpperCase();
-    el("route-to").textContent = codes[1].toUpperCase();
-    el("tax-hst").textContent = Math.round(state.route.tax.hstRate * 100) + "%";
+    el("route-text").innerHTML = esc(codes[0].toUpperCase()) +
+      ' <span class="arrow" aria-hidden="true">→</span> ' + esc(codes[1].toUpperCase());
+    var chip = el("example-chip");
+    if (fromSharedLink && !isExample()) {
+      chip.hidden = false;
+      chip.textContent = "Numbers from a shared link — check them.";
+    } else {
+      chip.hidden = !isExample();
+      chip.textContent = "Example car — change these numbers to yours.";
+    }
+    el("estimated-details").hidden = state.condition !== "used";
     var ship = state.transport === "ship";
-    el("travel-cost-label").textContent = ship ? "Shipping cost" : "Your travel cost";
+    el("travel-cost-label").textContent = ship ? "Shipping cost (optional)" : "Travel cost (optional)";
     el("travel-cost-hint").textContent = ship
-      ? "Your shipping quote." : "Flight or train, fuel, hotel. Your real number.";
+      ? "Your shipping quote. Blank counts as $0."
+      : "Flight, fuel, hotel — your best guess. Blank counts as $0.";
+    var base = num("price") + num("dealer-fees");
+    var delta = Math.round(base * state.route.tax.provincialPartRate);
+    el("tax-no-sub").textContent = "Dealer charges HST " +
+      Math.round(state.route.tax.hstRate * 100) + "%. QST still due" +
+      (delta > 0 ? " — about " + money(delta) + " more up front." : ".");
+    el("financing-fields").hidden = !financingOn();
+    el("cash-note").hidden = financingOn();
     renderResults(state, calc(state.calcInput));
     renderChecklist(state);
-    updateShareUrl(state);
   }
 
-  function showStep(n, focus) {
-    currentStep = Math.max(0, Math.min(5, n));
+  function showStep(n, opts) {
+    opts = opts || {};
+    n = Math.max(0, Math.min(7, n));
+    if (n >= 6 && num("price") <= 0) n = 1;
+    if (n >= 6 && financingOn() && !validTerm()) n = 5;
+    currentStep = n;
     sections.forEach(function (s) {
       s.hidden = Number(s.getAttribute("data-step")) !== currentStep;
     });
     var progress = el("progress");
-    if (currentStep === 0) {
-      progress.hidden = true;
-    } else {
+    if (currentStep >= 1 && currentStep <= QUESTION_STEPS) {
       progress.hidden = false;
       el("progress-label").textContent =
-        "Step " + currentStep + " of 5 · " + S.stepNames[currentStep];
-      el("progress-bar").setAttribute("aria-valuenow", String(currentStep));
-      el("progress-fill").style.width = (currentStep / 5 * 100) + "%";
+        "Question " + currentStep + " of " + QUESTION_STEPS + " · " + S.stepNames[currentStep];
+      el("progress-ticks").innerHTML = [1, 2, 3, 4, 5].map(function (i) {
+        return '<span class="tick' + (i < currentStep ? " done" : i === currentStep ? " now" : "") + '"></span>';
+      }).join("");
+    } else {
+      progress.hidden = true;
     }
+    el("colophon").hidden = !(currentStep === 0 || currentStep === 7);
     render();
-    if (focus !== false) {
+    if (opts.push) updateShareUrl(true);
+    else if (!opts.fromHistory) updateShareUrl(false);
+    if (opts.focus !== false) {
       window.scrollTo(0, 0);
       var heading = sections[currentStep].querySelector("h1, h2");
       if (heading) heading.focus({ preventScroll: true });
     }
   }
 
-  document.querySelectorAll("[data-go]").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      showStep(Number(btn.getAttribute("data-go")));
-    });
+  function validTerm() {
+    var term = num("term");
+    return Number.isInteger(term) && term >= 1 && term <= 120;
+  }
+  function go(n) { showStep(n, { push: true }); }
+
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-go]");
+    if (btn) go(Number(btn.getAttribute("data-go")));
   });
-  el("use-financing").addEventListener("click", function () {
-    financingOn = true;
-    showStep(4);
+
+  el("to-kind").addEventListener("click", function () {
+    if (num("price") <= 0) {
+      el("price-error-summary").hidden = false;
+      el("price-error").hidden = false;
+      el("price-box").classList.add("invalid");
+      el("price").setAttribute("aria-invalid", "true");
+      el("price-error-summary").focus();
+      return;
+    }
+    go(2);
   });
-  el("skip-financing").addEventListener("click", function () {
-    financingOn = false;
-    showStep(4);
+  el("price").addEventListener("input", function () {
+    if (num("price") > 0) {
+      el("price-error-summary").hidden = true;
+      el("price-error").hidden = true;
+      el("price-box").classList.remove("invalid");
+      el("price").removeAttribute("aria-invalid");
+    }
   });
+
+  el("to-number").addEventListener("click", function () {
+    if (financingOn()) {
+      var rateRaw = String(el("rate").value || "").trim();
+      if (rateRaw === "" || rawInvalid("rate") || num("rate") > 100) {
+        el("rate-error").hidden = false;
+        el("rate-box").classList.add("invalid");
+        el("rate").setAttribute("aria-invalid", "true");
+        el("rate").focus();
+        return;
+      }
+      el("rate-error").hidden = true;
+      el("rate-box").classList.remove("invalid");
+      el("rate").removeAttribute("aria-invalid");
+      if (!validTerm()) {
+        el("term-error").hidden = false;
+        el("term-box").classList.add("invalid");
+        el("term").setAttribute("aria-invalid", "true");
+        el("term").focus();
+        return;
+      }
+      el("term-error").hidden = true;
+      el("term-box").classList.remove("invalid");
+      el("term").removeAttribute("aria-invalid");
+    }
+    go(6);
+  });
+
   el("next-phase").addEventListener("click", function () {
     var count = visiblePhases(currentInput()).length;
-    if (currentPhase >= count - 1) { currentPhase = 0; showStep(0); return; }
+    if (currentPhase >= count - 1) { go(6); return; }
     currentPhase += 1;
     render();
     window.scrollTo(0, 0);
     var active = document.querySelector(".phase.is-active h3");
-    if (active) { active.setAttribute("tabindex", "-1"); active.focus({ preventScroll: true }); }
+    if (active) active.focus({ preventScroll: true });
   });
-  el("phase-tabs").addEventListener("click", function (e) {
+  el("checklist-back").addEventListener("click", function () {
+    if (currentPhase > 0) {
+      currentPhase -= 1;
+      render();
+      window.scrollTo(0, 0);
+      var active = document.querySelector(".phase.is-active h3");
+      if (active) active.focus({ preventScroll: true });
+    } else {
+      go(6);
+    }
+  });
+  el("phase-bar").addEventListener("click", function (e) {
     var tab = e.target.closest("[data-phase]");
     if (!tab) return;
     currentPhase = Number(tab.getAttribute("data-phase"));
     render();
+    var current = el("phase-bar").querySelector('[aria-current="step"]');
+    if (current) current.focus({ preventScroll: true });
   });
   el("checklist").addEventListener("click", function (e) {
     var toggle = e.target.closest(".detail-toggle");
@@ -371,35 +554,98 @@
     var open = detail.hidden;
     detail.hidden = !open;
     toggle.setAttribute("aria-expanded", String(open));
-    toggle.textContent = open ? "Hide details" : "Source & details";
+    openDetails[toggle.getAttribute("data-detail")] = open;
   });
-  el("breakdown-toggle").addEventListener("click", function () {
-    var box = el("breakdown");
-    var open = box.hidden;
-    box.hidden = !open;
-    this.setAttribute("aria-expanded", String(open));
-    this.textContent = open ? "Hide the breakdown" : "See the breakdown";
+  el("checklist").addEventListener("change", function (e) {
+    var box = e.target.closest("[data-check]");
+    if (!box) return;
+    checkedSteps[box.getAttribute("data-check")] = box.checked;
+    var li = box.closest("li");
+    if (li) li.classList.toggle("is-done", box.checked);
   });
   el("print-button").addEventListener("click", function () { window.print(); });
 
-  /* Route switch resets to that route's example, as before. */
+  /* Route switch never destroys typed numbers. */
   document.querySelectorAll('input[name="route"]').forEach(function (input) {
     input.addEventListener("change", function () {
-      params = new URLSearchParams();
       currentPhase = 0;
-      setExample(routeId());
+      checklistSig = "";
+      if (!priceDirty || !feesDirty) {
+        var ex = D.routes[routeId()].example;
+        if (!priceDirty) setMoney("price", ex.price);
+        if (!feesDirty) setMoney("dealer-fees", ex.dealerFees);
+      }
+      render();
+      updateShareUrl(false);
+    });
+  });
+  el("price").addEventListener("input", function () { priceDirty = true; fromSharedLink = false; });
+  el("dealer-fees").addEventListener("input", function () { feesDirty = true; fromSharedLink = false; });
+
+  /* Money inputs: select-all on focus (tap = replace), group on blur. */
+  document.querySelectorAll(".money input").forEach(function (input) {
+    input.addEventListener("focus", function () {
+      document.body.classList.add("keyboard-open");
+      var raw = num(input.id);
+      input.value = raw ? String(raw) : "";
+      input.select();
+    });
+    input.addEventListener("blur", function () {
+      document.body.classList.remove("keyboard-open");
+      setMoney(input.id, num(input.id));
       render();
     });
   });
-  el("calc-form").addEventListener("input", render);
-  el("calc-form").addEventListener("change", render);
-  el("calc-form").addEventListener("submit", function (e) { e.preventDefault(); });
-
-  window.addEventListener("hashchange", function () {
-    var m = /^#step-(\d)$/.exec(window.location.hash);
-    if (m && Number(m[1]) !== currentStep) showStep(Number(m[1]));
+  document.querySelectorAll(".plain-input input").forEach(function (input) {
+    input.addEventListener("focus", function () {
+      document.body.classList.add("keyboard-open");
+      input.select();
+    });
+    input.addEventListener("blur", function () {
+      document.body.classList.remove("keyboard-open");
+    });
   });
 
+  el("calc-form").addEventListener("input", function (e) {
+    if (!e.target.closest("[data-check]")) render();
+  });
+  el("calc-form").addEventListener("change", function (e) {
+    if (!e.target.closest("[data-check]")) render();
+  });
+  el("calc-form").addEventListener("keydown", function (e) {
+    if (e.key !== "Enter" || e.target.tagName !== "INPUT" || e.target.type === "checkbox") return;
+    e.preventDefault();
+    var next = { price: "dealer-fees", "down-payment": "rate", rate: "term" }[e.target.id];
+    if (next) { el(next).focus(); return; }
+    var primary = sections[currentStep].querySelector(".btn-primary");
+    if (primary) primary.click();
+  });
+  el("calc-form").addEventListener("submit", function (e) { e.preventDefault(); });
+
+  window.addEventListener("popstate", function (e) {
+    var step = e.state && typeof e.state.step === "number" ? e.state.step : null;
+    if (step === null) {
+      var m = /^#step-(\d)$/.exec(window.location.hash);
+      step = m ? Number(m[1]) : 0;
+    }
+    if (step !== currentStep) showStep(step, { fromHistory: true });
+  });
+
+  (function () {
+    var checked = new Date(D.verifiedDate + "T12:00:00");
+    var label = checked.toLocaleDateString("en-CA",
+      { day: "numeric", month: "short", year: "numeric" });
+    document.querySelectorAll(".verified-date").forEach(function (s) {
+      s.textContent = label;
+    });
+    if ((Date.now() - checked.getTime()) / 86400000 > 100) {
+      var banner = el("stale-banner");
+      banner.textContent = "These rules were last checked on " + label +
+        ". Confirm tax and fees before you pay.";
+      banner.hidden = false;
+    }
+  })();
+
   var start = /^#step-(\d)$/.exec(window.location.hash);
-  showStep(start ? Number(start[1]) : 0, false);
+  showStep(start ? Number(start[1]) : 0, { focus: false });
 })();

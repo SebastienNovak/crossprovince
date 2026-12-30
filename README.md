@@ -51,9 +51,15 @@ node tests/calculator.test.js
 - `js/app.js`, `index.html`, `css/styles.css` — the static UI, with
   print styles for a paper checklist.
 
-Affiliate boxes in the checklist are **placeholders only** (no live
-links, no accounts) with disclosure text, marking where history-report,
-insurance-quote and shipping referrals would sit.
+No affiliate links or accounts exist yet, and no placeholder boxes are
+rendered. If disclosed referral links are ever added, the disclosure
+text lives in `js/strings.en.js`.
+
+## Workflow
+
+`prod` is the live site (GitHub Pages, custom domain in `CNAME`).
+Work lands on `staging`, CI runs the tests, and a pull request
+`staging → prod` ships it. See `CONTRIBUTING.md`.
 
 ## Status
 

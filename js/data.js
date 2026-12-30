@@ -1,4 +1,9 @@
 /*
+This Source Code Form is subject to the terms of the Mozilla Public
+License, v. 2.0. If a copy of the MPL was not distributed with this
+file, You can obtain one at https://mozilla.org/MPL/2.0/.
+*/
+/*
  * data.js — rules as data. Every rule carries an official source URL,
  * a last-verified date, and a confidence label:
  *   "verified"  = stated by the official source linked
@@ -61,7 +66,7 @@
     },
     onBillOfSale: {
       label: "Ontario.ca — buy or sell a used vehicle in Ontario",
-      url: "http://www.ontario.ca/page/buy-or-sell-used-vehicle-ontario",
+      url: "https://www.ontario.ca/page/buy-or-sell-used-vehicle-ontario",
     },
     nsInTransit: {
       label: "Nova Scotia — In Transit Permit (1 day)",
