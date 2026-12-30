@@ -118,7 +118,7 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/.
   var checklistSig = "";
 
   function routeId() { return radio("route") || "ns-qc"; }
-  function financingOn() { return radio("paying") !== "cash"; }
+  function financingOn() { return radio("paying") === "financing"; }
 
   function saneParam(name, fallback) {
     var n = Number(params.get(name));
@@ -156,7 +156,7 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/.
     var route = D.routes[routeId()];
     var condition = radio("condition");
     var transport = radio("transport");
-    var taxAnswer = radio("tax-answer") || "yes";
+    var taxAnswer = radio("tax-answer") || "unsure";
     var taxPath = taxAnswer === "no" ? "late" : "clean";
     var clean = taxPath === "clean";
     var fin = financingOn();
@@ -226,24 +226,32 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/.
         money(r.financingLow.totalPaid) + " – " + money(r.financingHigh.totalPaid), "sub");
     }
 
-    el("summary-label").textContent = isExample() ? "Example total" : "Estimated total";
+    var codes = state.route.id.split("-");
+    el("summary-route").textContent = "○ " + codes[0].toUpperCase() +
+      " ──── ■ " + codes[1].toUpperCase();
+    el("summary-label").textContent =
+      (isExample() ? "Example total" : "Estimated all-in total") +
+      (state.taxAnswer === "unsure" ? " · within 7 days" : "");
     el("summary-total").textContent = money(r.allInLow) + " – " + money(r.allInHigh);
     var rangeParts = [];
     if (state.condition === "used") rangeParts.push("inspection");
     rangeParts.push("registration");
     if (radio("winter") === "not-included") rangeParts.push("winter tires");
     el("range-note").textContent =
-      "Range covers " + rangeParts.join(", ") + " estimates" +
+      "The range covers " + rangeParts.join(", ") + " estimates" +
       (state.taxPath === "late" ? " and the possible CRA rebate (low end only)" : "") +
-      ". Not included: insurance, luxury surcharge, EV incentives." +
-      " QST and registration are usually cash at the SAAQ — about " +
+      ". Not included: insurance, luxury surcharge, EV incentives.";
+    el("cash-line").textContent =
+      "Cash needed at the SAAQ: about " +
       money(r.qst + r.registration.low) + "–" + money(r.qst + r.registration.high) +
-      " you'll need in hand.";
+      " for QST and registration.";
     el("summary-monthly").textContent = showFinancing
       ? money(r.financingLow.monthly) + " – " + money(r.financingHigh.monthly) +
         " /month · assumed " + num("rate") + "% over " + num("term") +
         " months · " + money(num("down-payment")) + " down"
-      : "Paying cash.";
+      : radio("paying") === "skip"
+        ? "Financing not included."
+        : "Paying in full — no financing cost added.";
     el("print-total").textContent = (isExample() ? "Example total: " : "Estimated total: ") +
       money(r.allInLow) + " – " + money(r.allInHigh) + " · " + route.label;
     el("results").innerHTML = '<table class="costs"><tbody>' + rows + "</tbody></table>";
@@ -261,34 +269,32 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/.
       [route.label, 0],
       ["Price " + money(num("price")), 1],
       [state.condition === "used" ? "Used" : "New", 2],
-      [state.fuel === "ev" ? "Plug-in" : "Not plug-in", 2],
+      [state.fuel === "ev" ? "Electric / plug-in" : "Gas / diesel", 2],
       [state.transport === "drive" ? "Driving" : "Shipping", 3],
       [(state.transport === "drive" ? "Travel " : "Shipping ") + money(num("travel-cost")), 3],
       [radio("winter") === "included" ? "Winter tires included" : "Winter tires to buy", 3],
       [state.taxAnswer === "yes" ? "Registered within 7 days" :
        state.taxAnswer === "no" ? "Registered after 7 days" : "7 days: not sure", 4],
-      [showFinancing ? "Financing" : "Cash", 5],
+      [showFinancing ? "Financing" : radio("paying") === "skip" ? "Financing skipped" : "Paying in full", 5],
     ];
-    el("assumptions").innerHTML = "Based on: " + chunks.map(function (c) {
+    el("assumptions").innerHTML = chunks.map(function (c) {
       return '<button type="button" data-go="' + c[1] + '" aria-label="' +
         esc(c[0]) + ' — change">' + esc(c[0]) + "</button>";
-    }).join(" · ");
+    }).join("");
 
-    /* "Not sure" gets both numbers, plainly. */
-    var note = el("unsure-note");
+    /* "Not sure" gets both totals at equal rank. */
+    var unsureBlock = el("unsure-block");
     if (state.taxAnswer === "unsure") {
       var lateInput = Object.assign({}, state.calcInput, {
         dealerTaxRate: route.tax.hstRate,
         rebateRate: route.tax.provincialPartRate,
       });
       var late = calc(lateInput);
-      note.textContent = "That number assumes you register within 7 days. " +
-        "Miss the window and it's " + money(late.allInLow) + " – " + money(late.allInHigh) +
-        " (full " + Math.round(route.tax.hstRate * 100) +
-        "% HST, QST still due; low end assumes the CRA rebate).";
-      note.hidden = false;
+      el("summary-total-late").textContent =
+        money(late.allInLow) + " – " + money(late.allInHigh);
+      unsureBlock.hidden = false;
     } else {
-      note.hidden = true;
+      unsureBlock.hidden = true;
     }
   }
 
@@ -360,10 +366,12 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/.
             "</a> · verified " + esc(s.verifiedDate) + "</p>" +
           '<button type="button" class="detail-toggle" aria-expanded="' +
             Boolean(openDetails[key]) + '" aria-controls="' + detailId +
-            '" data-detail="' + esc(key) + '">Details: ' + esc(s.title) + "</button>" +
+            '" data-detail="' + esc(key) + '" aria-label="' +
+            (openDetails[key] ? "Hide details: " : "Show details: ") + esc(s.title) + '">' +
+            (openDetails[key] ? "Hide details" : "Show details") + "</button>" +
           '<div class="step-detail" id="' + detailId + '"' +
             (openDetails[key] ? "" : " hidden") + ">" +
-            '<p class="step-body">' + esc(s.body) + "</p>" +
+            '<p class="step-detail-body">' + esc(s.body) + "</p>" +
           "</div></li>";
       }).join("");
       return '<section class="phase' + (i === currentPhase ? " is-active" : "") +
@@ -376,9 +384,11 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
     var next = el("next-phase");
     if (currentPhase >= phases.length - 1) {
-      next.textContent = "Done — back to the total";
+      next.textContent = "Back to estimated total";
+      next.setAttribute("aria-label", "Back to estimated total");
     } else {
-      next.textContent = "Next: " + phases[currentPhase + 1].phase.title;
+      next.textContent = "Next phase";
+      next.setAttribute("aria-label", "Next phase: " + phases[currentPhase + 1].phase.title);
     }
   }
 
@@ -387,6 +397,9 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/.
   var QUESTION_STEPS = 5; /* steps 1..5 are questions; 6 number, 7 checklist */
 
   function shareUrl() {
+    /* Nothing is written to the URL until a route is actually chosen —
+       otherwise a refresh would preselect the fallback route. */
+    if (!radio("route")) return window.location.pathname + "#step-" + currentStep;
     var p = new URLSearchParams();
     p.set("route", routeId());
     p.set("price", String(num("price")));
@@ -403,15 +416,16 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/.
   function render() {
     var state = currentInput();
     var codes = state.route.id.split("-");
-    el("route-text").innerHTML = esc(codes[0].toUpperCase()) +
-      ' <span class="arrow" aria-hidden="true">→</span> ' + esc(codes[1].toUpperCase());
+    var routeText = el("route-text");
+    routeText.textContent = codes[0].toUpperCase() + " → " + codes[1].toUpperCase();
+    routeText.classList.toggle("is-visible", currentStep > 0 && Boolean(radio("route")));
     var chip = el("example-chip");
     if (fromSharedLink && !isExample()) {
-      chip.hidden = false;
-      chip.textContent = "Numbers from a shared link — check them.";
+      chip.classList.add("is-visible");
+      chip.textContent = "Numbers from a shared link. Check them before you rely on the total.";
     } else {
-      chip.hidden = !isExample();
-      chip.textContent = "Example car — change these numbers to yours.";
+      chip.classList.toggle("is-visible", isExample());
+      chip.textContent = "Example figures are filled in. Replace them with your car's.";
     }
     el("estimated-details").hidden = state.condition !== "used";
     var ship = state.transport === "ship";
@@ -421,11 +435,17 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/.
       : "Flight, fuel, hotel — your best guess. Blank counts as $0.";
     var base = num("price") + num("dealer-fees");
     var delta = Math.round(base * state.route.tax.provincialPartRate);
-    el("tax-no-sub").textContent = "Dealer charges HST " +
-      Math.round(state.route.tax.hstRate * 100) + "%. QST still due" +
-      (delta > 0 ? " — about " + money(delta) + " more up front." : ".");
+    el("tax-no-sub").textContent = "Dealer charges " +
+      Math.round(state.route.tax.hstRate * 100) + "% HST, and QST is still due at the SAAQ" +
+      (delta > 0 ? ". About " + money(delta) + " more to pay up front." : ".");
+    el("tax-unsure-sub").textContent = "Both totals are shown" +
+      (delta > 0 ? ". The difference is about " + money(delta) + " up front, so do not guess." : ". Do not guess.");
     el("financing-fields").hidden = !financingOn();
-    el("cash-note").hidden = financingOn();
+    var cashNote = el("cash-note");
+    cashNote.hidden = financingOn();
+    cashNote.textContent = radio("paying") === "skip"
+      ? "The total is shown without a monthly payment."
+      : "No financing cost is added to the total.";
     renderResults(state, calc(state.calcInput));
     renderChecklist(state);
   }
@@ -439,18 +459,19 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/.
     sections.forEach(function (s) {
       s.hidden = Number(s.getAttribute("data-step")) !== currentStep;
     });
-    var progress = el("progress");
+    /* Progress chrome is always present at the same height — the
+       header never grows or shrinks between steps. */
     if (currentStep >= 1 && currentStep <= QUESTION_STEPS) {
-      progress.hidden = false;
       el("progress-label").textContent =
-        "Question " + currentStep + " of " + QUESTION_STEPS + " · " + S.stepNames[currentStep];
-      el("progress-ticks").innerHTML = [1, 2, 3, 4, 5].map(function (i) {
-        return '<span class="tick' + (i < currentStep ? " done" : i === currentStep ? " now" : "") + '"></span>';
-      }).join("");
+        "Question " + currentStep + " of " + QUESTION_STEPS;
+      el("progress-fill").className = "progress-fill fill-" + currentStep;
     } else {
-      progress.hidden = true;
+      el("progress-label").textContent = currentStep === 0 ? "Start" : "Done";
+      el("progress-fill").className = "progress-fill fill-" + (currentStep === 0 ? 0 : 5);
     }
-    el("colophon").hidden = !(currentStep === 0 || currentStep === 7);
+    el("progress-name").textContent = S.stepNames[currentStep];
+    el("header-back").hidden = currentStep === 0;
+    el("colophon").hidden = currentStep !== 7;
     render();
     if (opts.push) updateShareUrl(true);
     else if (!opts.fromHistory) updateShareUrl(false);
@@ -472,13 +493,38 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/.
     if (btn) go(Number(btn.getAttribute("data-go")));
   });
 
+  el("start-button").addEventListener("click", function () {
+    if (!radio("route")) {
+      var summary = el("route-error-summary");
+      summary.hidden = false;
+      summary.focus({ preventScroll: true });
+      summary.scrollIntoView({ block: "center" });
+      return;
+    }
+    el("route-error-summary").hidden = true;
+    go(1);
+  });
+
+  el("header-back").addEventListener("click", function () {
+    if (currentStep === 7 && currentPhase > 0) {
+      currentPhase -= 1;
+      render();
+      window.scrollTo(0, 0);
+      var active = document.querySelector(".phase.is-active h3");
+      if (active) active.focus({ preventScroll: true });
+      return;
+    }
+    go(Math.max(0, currentStep - 1));
+  });
+
   el("to-kind").addEventListener("click", function () {
     if (num("price") <= 0) {
       el("price-error-summary").hidden = false;
-      el("price-error").hidden = false;
+      el("price-error").classList.add("is-visible");
       el("price-box").classList.add("invalid");
       el("price").setAttribute("aria-invalid", "true");
-      el("price-error-summary").focus();
+      el("price-error-summary").focus({ preventScroll: true });
+      el("price-error-summary").scrollIntoView({ block: "center" });
       return;
     }
     go(2);
@@ -486,7 +532,7 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/.
   el("price").addEventListener("input", function () {
     if (num("price") > 0) {
       el("price-error-summary").hidden = true;
-      el("price-error").hidden = true;
+      el("price-error").classList.remove("is-visible");
       el("price-box").classList.remove("invalid");
       el("price").removeAttribute("aria-invalid");
     }
@@ -496,23 +542,25 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/.
     if (financingOn()) {
       var rateRaw = String(el("rate").value || "").trim();
       if (rateRaw === "" || rawInvalid("rate") || num("rate") > 100) {
-        el("rate-error").hidden = false;
+        el("rate-error").classList.add("is-visible");
         el("rate-box").classList.add("invalid");
         el("rate").setAttribute("aria-invalid", "true");
-        el("rate").focus();
+        el("rate").focus({ preventScroll: true });
+        el("rate-box").scrollIntoView({ block: "center" });
         return;
       }
-      el("rate-error").hidden = true;
+      el("rate-error").classList.remove("is-visible");
       el("rate-box").classList.remove("invalid");
       el("rate").removeAttribute("aria-invalid");
       if (!validTerm()) {
-        el("term-error").hidden = false;
+        el("term-error").classList.add("is-visible");
         el("term-box").classList.add("invalid");
         el("term").setAttribute("aria-invalid", "true");
-        el("term").focus();
+        el("term").focus({ preventScroll: true });
+        el("term-box").scrollIntoView({ block: "center" });
         return;
       }
-      el("term-error").hidden = true;
+      el("term-error").classList.remove("is-visible");
       el("term-box").classList.remove("invalid");
       el("term").removeAttribute("aria-invalid");
     }
@@ -528,22 +576,12 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/.
     var active = document.querySelector(".phase.is-active h3");
     if (active) active.focus({ preventScroll: true });
   });
-  el("checklist-back").addEventListener("click", function () {
-    if (currentPhase > 0) {
-      currentPhase -= 1;
-      render();
-      window.scrollTo(0, 0);
-      var active = document.querySelector(".phase.is-active h3");
-      if (active) active.focus({ preventScroll: true });
-    } else {
-      go(6);
-    }
-  });
   el("phase-bar").addEventListener("click", function (e) {
     var tab = e.target.closest("[data-phase]");
     if (!tab) return;
     currentPhase = Number(tab.getAttribute("data-phase"));
     render();
+    window.scrollTo(0, 0);
     var current = el("phase-bar").querySelector('[aria-current="step"]');
     if (current) current.focus({ preventScroll: true });
   });
@@ -555,6 +593,10 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/.
     detail.hidden = !open;
     toggle.setAttribute("aria-expanded", String(open));
     openDetails[toggle.getAttribute("data-detail")] = open;
+    toggle.firstChild.textContent = open ? "Hide details" : "Show details";
+    toggle.setAttribute("aria-label",
+      (open ? "Hide details: " : "Show details: ") +
+      toggle.getAttribute("aria-label").replace(/^(Show|Hide) details: /, ""));
   });
   el("checklist").addEventListener("change", function (e) {
     var box = e.target.closest("[data-check]");
@@ -564,10 +606,12 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/.
     if (li) li.classList.toggle("is-done", box.checked);
   });
   el("print-button").addEventListener("click", function () { window.print(); });
+  el("print-button-2").addEventListener("click", function () { window.print(); });
 
   /* Route switch never destroys typed numbers. */
   document.querySelectorAll('input[name="route"]').forEach(function (input) {
     input.addEventListener("change", function () {
+      el("route-error-summary").hidden = true;
       currentPhase = 0;
       checklistSig = "";
       if (!priceDirty || !feesDirty) {
@@ -585,31 +629,24 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/.
   /* Money inputs: select-all on focus (tap = replace), group on blur. */
   document.querySelectorAll(".money input").forEach(function (input) {
     input.addEventListener("focus", function () {
-      document.body.classList.add("keyboard-open");
       var raw = num(input.id);
       input.value = raw ? String(raw) : "";
       input.select();
     });
     input.addEventListener("blur", function () {
-      document.body.classList.remove("keyboard-open");
       setMoney(input.id, num(input.id));
       render();
     });
   });
   document.querySelectorAll(".plain-input input").forEach(function (input) {
     input.addEventListener("focus", function () {
-      document.body.classList.add("keyboard-open");
       input.select();
     });
     input.addEventListener("blur", function () {
-      document.body.classList.remove("keyboard-open");
     });
   });
 
   el("calc-form").addEventListener("input", function (e) {
-    if (!e.target.closest("[data-check]")) render();
-  });
-  el("calc-form").addEventListener("change", function (e) {
     if (!e.target.closest("[data-check]")) render();
   });
   el("calc-form").addEventListener("keydown", function (e) {
@@ -646,6 +683,10 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/.
     }
   })();
 
+  if ("scrollRestoration" in window.history) {
+    window.history.scrollRestoration = "manual";
+  }
   var start = /^#step-(\d)$/.exec(window.location.hash);
   showStep(start ? Number(start[1]) : 0, { focus: false });
+  window.scrollTo(0, 0);
 })();
