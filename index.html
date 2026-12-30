@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CrossProvince — buy a car in another province, register it at home</title>
-<meta name="description" content="CrossProvince: a checklist and all-in cost worksheet for buying a car from a dealer in Ontario or Nova Scotia and registering it in Quebec. Every rule sourced and dated.">
+<meta name="description" content="CrossProvince: the all-in cost and the checklist, step by step, for buying a car from a dealer in Ontario or Nova Scotia and registering it in Quebec. Every rule sourced and dated.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="CrossProvince">
 <meta property="og:title" content="CrossProvince — buy a car in another province, register it at home">
-<meta property="og:description" content="What the tax actually is, what you pay at the SAAQ, and what to do in what order. Ontario and Nova Scotia dealer purchases, registered in Quebec. Every rule sourced and dated.">
+<meta property="og:description" content="The real all-in cost, then the checklist in order. Ontario and Nova Scotia dealer purchases, registered in Quebec.">
 <meta property="og:url" content="https://crossprovince.ca/">
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 40'%3E%3Crect x='2' y='2' width='60' height='36' rx='6' fill='%23f7f3ea' stroke='%231b1712' stroke-width='3'/%3E%3Ccircle cx='10' cy='10' r='2.4' fill='%231b1712'/%3E%3Ccircle cx='54' cy='10' r='2.4' fill='%231b1712'/%3E%3Cpath d='M10 27h34' stroke='%238f2a20' stroke-width='4' stroke-dasharray='7 5'/%3E%3Cpath d='M44 20l9 7-9 7z' fill='%238f2a20'/%3E%3C/svg%3E">
@@ -26,145 +26,216 @@
           <path class="plate-road" d="M10 27h34"></path>
           <path class="plate-arrow" d="M44 20l9 7-9 7z"></path>
         </svg>
-        <span class="wordmark" id="wordmark"></span>
+        <span class="wordmark" id="wordmark">CrossProvince</span>
       </span>
       <span class="route-strip" id="route-indicator" aria-live="polite">
         <span class="route-code" id="route-from">NS</span>
         <span class="route-road" aria-hidden="true"></span>
         <span class="route-code route-code-home" id="route-to">QC</span>
-        <span class="route-words" id="route-words"></span>
       </span>
     </div>
-
-    <div class="hero">
-      <div class="hero-main">
-        <p class="kicker">Interprovincial car buying, without the tax surprise</p>
-        <h1 id="page-title"></h1>
-        <p class="lede" id="page-subtitle"></p>
-        <p class="note" id="page-disclaimer"></p>
+    <div class="progress no-print" id="progress" hidden>
+      <p class="progress-label" id="progress-label" aria-live="polite"></p>
+      <div class="progress-track" role="progressbar" id="progress-bar"
+           aria-label="Progress" aria-valuemin="1" aria-valuemax="5" aria-valuenow="1">
+        <span class="progress-fill" id="progress-fill"></span>
       </div>
-      <aside class="seven-day" aria-labelledby="seven-day-title">
-        <p class="seven-day-number">7<span>days</span></p>
-        <h2 class="seven-day-title" id="seven-day-title">The deadline that decides your tax bill</h2>
-        <p>Register the car in Quebec <strong>within 7 days of taking delivery</strong> — or have it delivered to Quebec — and the dealer collects GST 5% only. QST 9.975% is due at the SAAQ.</p>
-        <p>Miss the window and the dealer must collect the full <span id="seven-day-hst">14%</span> HST, with QST still due on top. The provincial part is only recoverable later, by rebate, if you qualify.</p>
-        <p class="seven-day-source">Source: <a href="https://www.canada.ca/en/revenue-agency/services/forms-publications/publications/gi-119/harmonized-sales-tax-new-place-supply-rule-sales-specified-motor-vehicles.html" rel="noopener">CRA GI-119</a> · verified 2026-12-29</p>
-      </aside>
     </div>
   </header>
 
   <main>
-    <div class="columns">
-      <section class="worksheet no-print" aria-labelledby="form-title">
-        <h2><span class="section-no">1</span> <span id="form-title"></span></h2>
-        <form id="calc-form">
-          <div class="field field-wide">
-            <label for="route">Route</label>
-            <select id="route" name="route"></select>
-            <p class="hint" id="route-example"></p>
-          </div>
-          <div class="grid">
-            <div class="field">
-              <label for="price">Vehicle price</label>
-              <span class="money"><span aria-hidden="true">$</span><input type="number" id="price" name="price" min="0" step="1" inputmode="decimal"></span>
-            </div>
-            <div class="field">
-              <label for="dealer-fees">Dealer fees / admin</label>
-              <span class="money"><span aria-hidden="true">$</span><input type="number" id="dealer-fees" name="dealerFees" min="0" step="1" inputmode="decimal"></span>
-            </div>
-            <div class="field field-wide">
-              <label for="estimated-value">SAAQ estimated value, if known <span class="hint">optional, used cars</span></label>
-              <span class="money"><span aria-hidden="true">$</span><input type="number" id="estimated-value" name="estimatedValue" min="0" step="1" inputmode="decimal" placeholder="Leave blank if unknown"></span>
-            </div>
-            <fieldset class="field">
-              <legend>Condition</legend>
-              <div class="seg">
-                <label><input type="radio" name="condition" value="used" checked><span>Used</span></label>
-                <label><input type="radio" name="condition" value="new"><span>New</span></label>
-              </div>
-            </fieldset>
-            <fieldset class="field">
-              <legend>Fuel</legend>
-              <div class="seg">
-                <label><input type="radio" name="fuel" value="ev" checked><span>Electric / plug-in</span></label>
-                <label><input type="radio" name="fuel" value="gas"><span>Gas / diesel / hybrid</span></label>
-              </div>
-            </fieldset>
-            <div class="field field-wide">
-              <label for="tax-path">Tax path</label>
-              <select id="tax-path" name="taxPath">
-                <option value="clean" selected>Clean: delivered to Quebec, or Quebec registration within 7 days of delivery</option>
-                <option value="late">Late: Quebec registration more than 7 days after delivery (full HST, possible CRA rebate)</option>
-              </select>
-            </div>
-            <fieldset class="field">
-              <legend>Getting it home</legend>
-              <div class="seg">
-                <label><input type="radio" name="transport" value="drive" checked><span>Drive it</span></label>
-                <label><input type="radio" name="transport" value="ship"><span>Ship it</span></label>
-              </div>
-              <p class="hint">Driving means a temporary permit from the selling province.</p>
-            </fieldset>
-            <div class="field">
-              <label for="travel-cost">Your travel or shipping cost</label>
-              <span class="money"><span aria-hidden="true">$</span><input type="number" id="travel-cost" name="travelCost" min="0" step="1" inputmode="decimal"></span>
-              <p class="hint">Your real number: flight/train + fuel + hotel, or a shipping quote.</p>
-            </div>
-            <div class="field field-wide check-row">
-              <label><input type="checkbox" id="winter-tires" name="winterTires">
-                <span>Car does <strong>not</strong> come with winter tires <span class="hint">(adds an $800–$1,500 estimate; mandatory in Quebec Dec 1–Mar 15)</span></span></label>
-            </div>
-          </div>
+    <form id="calc-form" novalidate>
 
-          <h3 class="subhead">Financing <span class="hint">(assumptions, not a quote)</span></h3>
-          <div class="grid grid-3">
-            <div class="field">
-              <label for="down-payment">Down payment</label>
-              <span class="money"><span aria-hidden="true">$</span><input type="number" id="down-payment" name="downPayment" min="0" step="1" inputmode="decimal"></span>
-            </div>
-            <div class="field">
-              <label for="rate">Assumed annual rate (%)</label>
-              <input type="number" id="rate" name="rate" min="0" step="0.01" inputmode="decimal">
-            </div>
-            <div class="field">
-              <label for="term">Assumed term (months)</label>
-              <input type="number" id="term" name="term" min="0" step="1" inputmode="numeric">
-            </div>
+      <!-- Step 0: start -->
+      <section class="step" data-step="0" aria-labelledby="step0-title">
+        <h1 id="step0-title" tabindex="-1">Buy a car in another province, register it <em>at home</em>.</h1>
+        <p class="lede">The real all-in cost. Then the checklist, in order.</p>
+
+        <fieldset class="choice-group">
+          <legend>Where are you buying?</legend>
+          <div class="route-cards">
+            <label class="route-card">
+              <input type="radio" name="route" value="ns-qc" checked>
+              <span class="route-card-codes"><span class="route-code">NS</span><span class="route-road" aria-hidden="true"></span><span class="route-code route-code-home">QC</span></span>
+              <span class="route-card-words">Nova Scotia → Quebec</span>
+            </label>
+            <label class="route-card">
+              <input type="radio" name="route" value="on-qc">
+              <span class="route-card-codes"><span class="route-code">ON</span><span class="route-road" aria-hidden="true"></span><span class="route-code route-code-home">QC</span></span>
+              <span class="route-card-words">Ontario → Quebec</span>
+            </label>
           </div>
-        </form>
+        </fieldset>
+
+        <p class="warning"><strong>7 days.</strong> Register in Quebec within 7 days of pickup, or the tax bill jumps.</p>
+
+        <nav class="step-nav">
+          <button type="button" class="btn btn-primary btn-big" data-go="1">Start</button>
+        </nav>
       </section>
 
-      <section class="results" aria-labelledby="results-title">
-        <h2><span class="section-no">2</span> <span id="results-title"></span></h2>
+      <!-- Step 1: the car -->
+      <section class="step" data-step="1" aria-labelledby="step1-title" hidden>
+        <h2 id="step1-title" tabindex="-1">The car</h2>
+
+        <div class="field">
+          <label for="price">Price</label>
+          <span class="money"><span aria-hidden="true">$</span><input type="number" id="price" name="price" min="0" step="1" inputmode="decimal"></span>
+        </div>
+        <div class="field">
+          <label for="dealer-fees">Dealer fees</label>
+          <span class="money"><span aria-hidden="true">$</span><input type="number" id="dealer-fees" name="dealerFees" min="0" step="1" inputmode="decimal"></span>
+        </div>
+
+        <fieldset class="choice-group">
+          <legend>New or used?</legend>
+          <div class="seg">
+            <label><input type="radio" name="condition" value="used" checked><span>Used</span></label>
+            <label><input type="radio" name="condition" value="new"><span>New</span></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="choice-group">
+          <legend>Electric or gas?</legend>
+          <div class="seg">
+            <label><input type="radio" name="fuel" value="ev" checked><span>Electric / plug-in</span></label>
+            <label><input type="radio" name="fuel" value="gas"><span>Gas / hybrid</span></label>
+          </div>
+        </fieldset>
+
+        <details class="optional">
+          <summary>SAAQ estimated value <span class="hint">used cars, optional</span></summary>
+          <div class="field">
+            <label for="estimated-value">Estimated value, if you know it</label>
+            <span class="money"><span aria-hidden="true">$</span><input type="number" id="estimated-value" name="estimatedValue" min="0" step="1" inputmode="decimal" placeholder="Leave blank if unknown"></span>
+            <p class="hint">QST is charged on this if it's higher than your price.</p>
+          </div>
+        </details>
+
+        <nav class="step-nav">
+          <button type="button" class="btn" data-go="0">Back</button>
+          <button type="button" class="btn btn-primary" data-go="2">Continue</button>
+        </nav>
+      </section>
+
+      <!-- Step 2: getting it home -->
+      <section class="step" data-step="2" aria-labelledby="step2-title" hidden>
+        <h2 id="step2-title" tabindex="-1">Getting it home</h2>
+
+        <fieldset class="choice-group">
+          <legend>Drive it or ship it?</legend>
+          <div class="seg">
+            <label><input type="radio" name="transport" value="drive" checked><span>Drive it</span></label>
+            <label><input type="radio" name="transport" value="ship"><span>Ship it</span></label>
+          </div>
+        </fieldset>
+
+        <div class="field">
+          <label for="travel-cost" id="travel-cost-label">Your travel cost</label>
+          <span class="money"><span aria-hidden="true">$</span><input type="number" id="travel-cost" name="travelCost" min="0" step="1" inputmode="decimal"></span>
+          <p class="hint" id="travel-cost-hint">Flight or train, fuel, hotel. Your real number.</p>
+        </div>
+
+        <fieldset class="choice-group">
+          <legend>Winter tires included?</legend>
+          <div class="seg">
+            <label><input type="radio" name="winter" value="included" checked><span>Yes</span></label>
+            <label><input type="radio" name="winter" value="not-included"><span>No</span></label>
+          </div>
+          <p class="hint">Mandatory in Quebec, Dec 1 – Mar 15. “No” adds $800–$1,500.</p>
+        </fieldset>
+
+        <fieldset class="choice-group">
+          <legend>Will you register it in Quebec within 7 days of picking it up?</legend>
+          <div class="seg seg-3">
+            <label><input type="radio" name="tax-answer" value="yes" checked><span>Yes</span></label>
+            <label><input type="radio" name="tax-answer" value="no"><span>No</span></label>
+            <label><input type="radio" name="tax-answer" value="unsure"><span>Not sure</span></label>
+          </div>
+          <p class="hint">Yes: dealer charges GST 5%, QST at the SAAQ. No: full <span id="tax-hst">14%</span> HST, QST still due.</p>
+        </fieldset>
+
+        <nav class="step-nav">
+          <button type="button" class="btn" data-go="1">Back</button>
+          <button type="button" class="btn btn-primary" data-go="3">Continue</button>
+        </nav>
+      </section>
+
+      <!-- Step 3: financing -->
+      <section class="step" data-step="3" aria-labelledby="step3-title" hidden>
+        <h2 id="step3-title" tabindex="-1">Financing</h2>
+        <p class="lede">Your assumptions, not a quote. Skip if you're paying cash.</p>
+
+        <div class="field">
+          <label for="down-payment">Down payment</label>
+          <span class="money"><span aria-hidden="true">$</span><input type="number" id="down-payment" name="downPayment" min="0" step="1" inputmode="decimal"></span>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="rate">Rate (%)</label>
+            <input type="number" id="rate" name="rate" min="0" step="0.01" inputmode="decimal">
+          </div>
+          <div class="field">
+            <label for="term">Term (months)</label>
+            <input type="number" id="term" name="term" min="0" step="1" inputmode="numeric">
+          </div>
+        </div>
+
+        <nav class="step-nav">
+          <button type="button" class="btn" data-go="2">Back</button>
+          <button type="button" class="btn" id="skip-financing">Skip — paying cash</button>
+          <button type="button" class="btn btn-primary" id="use-financing">Continue</button>
+        </nav>
+      </section>
+
+      <!-- Step 4: the number -->
+      <section class="step" data-step="4" aria-labelledby="step4-title" hidden>
+        <h2 id="step4-title" tabindex="-1">The number</h2>
+
         <div class="summary">
           <p class="summary-label">All-in, door to door</p>
           <p class="summary-total" id="summary-total"></p>
           <p class="summary-monthly" id="summary-monthly"></p>
           <p class="summary-route" id="summary-route"></p>
         </div>
-        <div id="results"></div>
-        <p class="assumption" id="results-note"></p>
-      </section>
-    </div>
+        <p class="warning" id="unsure-note" hidden></p>
 
-    <section class="checklist" aria-labelledby="checklist-title">
-      <h2><span class="section-no">3</span> <span id="checklist-title"></span></h2>
-      <p class="checklist-intro">Print this and take it with you. It is written in the order the problems actually arrive.</p>
-      <div id="checklist"></div>
-      <p class="no-print print-row">
-        <button type="button" class="print" id="print-button"></button>
-      </p>
-    </section>
+        <button type="button" class="btn btn-quiet" id="breakdown-toggle" aria-expanded="false" aria-controls="breakdown">See the breakdown</button>
+        <div id="breakdown" hidden>
+          <div id="results"></div>
+          <p class="assumption" id="results-note"></p>
+        </div>
+
+        <p class="disclaimer-line">General information, not legal or tax advice. Get the dealer's tax treatment in writing.</p>
+
+        <nav class="step-nav">
+          <button type="button" class="btn" data-go="3">Back</button>
+          <button type="button" class="btn btn-primary" data-go="5">See the checklist</button>
+        </nav>
+      </section>
+
+      <!-- Step 5: the checklist -->
+      <section class="step" data-step="5" aria-labelledby="step5-title" hidden>
+        <h2 id="step5-title" tabindex="-1">The checklist</h2>
+        <p class="print-total" id="print-total"></p>
+        <div class="phase-tabs no-print" id="phase-tabs" role="tablist" aria-label="Checklist phases"></div>
+        <div id="checklist"></div>
+
+        <nav class="step-nav no-print">
+          <button type="button" class="btn" data-go="4">Back</button>
+          <button type="button" class="btn" id="print-button">Print it all</button>
+          <button type="button" class="btn btn-primary" id="next-phase">Next phase</button>
+        </nav>
+      </section>
+
+    </form>
   </main>
 
   <footer class="colophon">
-    <p class="colophon-brand">CrossProvince</p>
-    <p>An open-source worksheet, personally owned and published under the
-      <a href="https://github.com/SebastienNovak/crossprovince/blob/prod/LICENSE" rel="noopener">Mozilla Public License 2.0</a>.
-      Source and issues: <a href="https://github.com/SebastienNovak/crossprovince" rel="noopener">github.com/SebastienNovak/crossprovince</a>.</p>
-    <p>Rules last verified <strong>2026-12-29</strong> against SAAQ, Revenu Québec, CRA, Ontario.ca, novascotia.ca and Québec.ca.
-      No account, no analytics, no tracking — nothing you type leaves your browser.
-      Found an error? The source link on each step is the place to check it, and the repository is the place to report it.</p>
+    <p>CrossProvince · open source (<a href="https://github.com/SebastienNovak/crossprovince/blob/prod/LICENSE" rel="noopener">MPL-2.0</a>) ·
+      <a href="https://github.com/SebastienNovak/crossprovince" rel="noopener">GitHub</a> ·
+      rules verified 2026-12-29 · nothing you type leaves your browser.</p>
+    <p>General information, not legal or tax advice.</p>
   </footer>
 </div>
 
