@@ -29,10 +29,33 @@ CrossProvince. Early public MVP; no affiliate accounts exist yet.
 - [ ] Affiliate accounts only after the site is live and traffic is
       measured (history reports, insurance leads, shipping)
 
+## Done (expansion stage 1, 2026-12-29)
+
+- [x] Per-province rule modules (`js/provinces.js`): destination side
+      (registration tax, inspection, documents, fees, deadlines,
+      insurance minimum, winter tires, EV notes) and origin side
+      (dealer tax, transit permit), each rule sourced, dated and
+      confidence-labelled
+- [x] Destinations Quebec, Ontario, British Columbia, Alberta;
+      origins Ontario, Quebec, Nova Scotia, British Columbia, Alberta
+      (16 dealer-purchase routes; see the coverage table in README.md)
+- [x] Generalized tax engine: dealer tax vs registration tax vs later
+      conditional rebate (GST495 / VD-60.R-V) as separate labelled
+      lines; BC PST cliff tiers incl. zero-emission thresholds;
+      Alberta $200/year battery-electric tax; "not sure" shows both
+      totals for the 7-day rule and the FIN 440 exemption
+- [x] Landing asks destination, then dealer province, neither
+      preselected; tax screen asks only the question that changes tax
+      on that route; share links carry origin/destination/price/fees;
+      print handout per route
+- [x] Worked-example tests for every new route family
+      (`node tests/calculator.test.js`)
+
 ## Planned work (the honest 20+ hours)
 
-- [ ] More destination provinces, one verified route at a time
-      (e.g. Quebec → Ontario, Alberta → BC, New Brunswick → Quebec)
+- [ ] Remaining provinces, one verified route at a time (registering
+      in Nova Scotia, New Brunswick, Prince Edward Island, Manitoba,
+      Saskatchewan, territories; more dealer origins)
 - [ ] Private-sale purchases (different tax/UVIP/paperwork rules)
 - [ ] French version (`strings.fr.js` + translated rule bodies, reviewed)
 - [ ] EV incentive eligibility notes by province of registration
