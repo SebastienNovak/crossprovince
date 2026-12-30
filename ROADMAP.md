@@ -20,7 +20,7 @@ CrossProvince. Early public MVP; no affiliate accounts exist yet.
 
 - [x] Name chosen: CrossProvince (crossprovince.ca/.com checked
       unregistered via RDAP 2026-12-29; not trademark clearance, and
-      domains not purchased yet)
+      domains bought 2026-12-29, expiring 2027-12-29)
 - [x] Public repository: https://github.com/SebastienNovak/crossprovince
       (personally owned, MPL-2.0)
 - [x] Live on GitHub Pages: https://crossprovince.ca/
@@ -38,8 +38,11 @@ CrossProvince. Early public MVP; no affiliate accounts exist yet.
 - [ ] EV incentive eligibility notes by province of registration
 - [ ] Luxury-surcharge calculation; registration-fee proration and
       municipal tax by city, once verified
-- [ ] Rule re-verification cadence: re-check official sources on a
-      schedule, bump last-verified dates, changelog of rule changes
+- [ ] Rule re-verification cadence: 30-minute re-checks Dec 15 and
+      Mar 15 (ahead of Jan 1 fee/threshold and Apr 1 tax changes) +
+      quarterly pass; click every source URL, confirm rates/fees/permits,
+      bump verifiedDate only for rules actually re-checked, changelog
+      every change. Site auto-banners when rules are >100 days unchecked.
 - [ ] Accessibility pass and route landing pages for search
 - [ ] Issue templates for rule corrections with source links
 - [ ] Appointment planner (no personal data): "book by" deadline from

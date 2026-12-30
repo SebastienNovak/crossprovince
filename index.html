@@ -2,7 +2,9 @@
 <html lang="en-CA">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
 <title>CrossProvince — buy a car in another province, register it at home</title>
 <meta name="description" content="CrossProvince: the all-in cost and the checklist, step by step, for buying a car from a dealer in Ontario or Nova Scotia and registering it in Quebec. Every rule sourced and dated.">
 <meta property="og:type" content="website">
@@ -11,83 +13,88 @@
 <meta property="og:description" content="The real all-in cost, then the checklist in order. Ontario and Nova Scotia dealer purchases, registered in Quebec.">
 <meta property="og:url" content="https://crossprovince.ca/">
 <meta name="twitter:card" content="summary">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 40'%3E%3Crect x='2' y='2' width='60' height='36' rx='6' fill='%23f7f3ea' stroke='%231b1712' stroke-width='3'/%3E%3Ccircle cx='10' cy='10' r='2.4' fill='%231b1712'/%3E%3Ccircle cx='54' cy='10' r='2.4' fill='%231b1712'/%3E%3Cpath d='M10 27h34' stroke='%238f2a20' stroke-width='4' stroke-dasharray='7 5'/%3E%3Cpath d='M44 20l9 7-9 7z' fill='%238f2a20'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%231b1712'/%3E%3Cpath d='M14 32h28M34 20l12 12-12 12' stroke='%23f7f3ea' stroke-width='6' fill='none'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
 <div class="wrap">
   <header class="masthead">
     <div class="masthead-row">
-      <span class="brand">
-        <svg class="plate-mark" viewBox="0 0 64 40" aria-hidden="true" focusable="false">
-          <rect x="2" y="2" width="60" height="36" rx="6"></rect>
-          <circle cx="10" cy="10" r="2.4"></circle>
-          <circle cx="54" cy="10" r="2.4"></circle>
-          <path class="plate-road" d="M10 27h34"></path>
-          <path class="plate-arrow" d="M44 20l9 7-9 7z"></path>
-        </svg>
-        <span class="wordmark" id="wordmark">CrossProvince</span>
-      </span>
-      <span class="route-strip" id="route-indicator" aria-live="polite">
-        <span class="route-code" id="route-from">NS</span>
-        <span class="route-road" aria-hidden="true"></span>
-        <span class="route-code route-code-home" id="route-to">QC</span>
-      </span>
+      <span class="wordmark" id="wordmark">CrossProvince</span>
+      <span class="route-text" id="route-text">NS <span class="arrow" aria-hidden="true">→</span> QC</span>
     </div>
     <div class="progress no-print" id="progress" hidden>
-      <p class="progress-label" id="progress-label" aria-live="polite"></p>
-      <div class="progress-track" role="progressbar" id="progress-bar"
-           aria-label="Progress" aria-valuemin="1" aria-valuemax="5" aria-valuenow="1">
-        <span class="progress-fill" id="progress-fill"></span>
-      </div>
+      <p class="progress-label" id="progress-label"></p>
+      <div class="ticks" id="progress-ticks" aria-hidden="true"></div>
     </div>
+    <p class="warning" id="stale-banner" hidden></p>
   </header>
 
   <main>
     <form id="calc-form" novalidate>
 
-      <!-- Step 0: start -->
+      <!-- Start -->
       <section class="step" data-step="0" aria-labelledby="step0-title">
-        <h1 id="step0-title" tabindex="-1">Buy a car in another province, register it <em>at home</em>.</h1>
-        <p class="lede">The real all-in cost. Then the checklist, in order.</p>
+        <h1 id="step0-title" tabindex="-1">Buying in Ontario or Nova Scotia. Registering in <em>Quebec</em>.</h1>
+        <p class="lede">The full cost, then what to do, in order.</p>
 
-        <fieldset class="choice-group">
-          <legend>Where are you buying?</legend>
+        <fieldset>
+          <legend>Where's the dealer?</legend>
           <div class="route-cards">
             <label class="route-card">
               <input type="radio" name="route" value="ns-qc" checked>
-              <span class="route-card-codes"><span class="route-code">NS</span><span class="route-road" aria-hidden="true"></span><span class="route-code route-code-home">QC</span></span>
               <span class="route-card-words">Nova Scotia → Quebec</span>
+              <span class="route-card-codes">NS <span class="arrow" aria-hidden="true">→</span> QC</span>
             </label>
             <label class="route-card">
               <input type="radio" name="route" value="on-qc">
-              <span class="route-card-codes"><span class="route-code">ON</span><span class="route-road" aria-hidden="true"></span><span class="route-code route-code-home">QC</span></span>
               <span class="route-card-words">Ontario → Quebec</span>
+              <span class="route-card-codes">ON <span class="arrow" aria-hidden="true">→</span> QC</span>
             </label>
           </div>
         </fieldset>
 
-        <p class="warning"><strong>7 days.</strong> Register in Quebec within 7 days of pickup, or the tax bill jumps.</p>
+        <p class="scope-line">Dealer cars only. Rules checked <span class="verified-date">29 Dec 2026</span>. No account, no cookies — only route, price and fees go in the share link.</p>
+        <p class="scope-line">Free. We never ask for payment, a VIN, licence, or banking. Only crossprovince.ca and crossprovince.com are ours.</p>
+        <p class="scope-line" lang="fr">Version française à venir.</p>
 
         <nav class="step-nav">
-          <button type="button" class="btn btn-primary btn-big" data-go="1">Start</button>
+          <button type="button" class="btn btn-primary" data-go="1">Start</button>
         </nav>
       </section>
 
-      <!-- Step 1: the car -->
+      <!-- Question 1: the money -->
       <section class="step" data-step="1" aria-labelledby="step1-title" hidden>
+        <button type="button" class="back-link" data-go="0">← Back</button>
         <h2 id="step1-title" tabindex="-1">The car</h2>
-
-        <div class="field">
-          <label for="price">Price</label>
-          <span class="money"><span aria-hidden="true">$</span><input type="number" id="price" name="price" min="0" step="1" inputmode="decimal"></span>
-        </div>
-        <div class="field">
-          <label for="dealer-fees">Dealer fees</label>
-          <span class="money"><span aria-hidden="true">$</span><input type="number" id="dealer-fees" name="dealerFees" min="0" step="1" inputmode="decimal"></span>
+        <p class="example-chip" id="example-chip">Example car — change these numbers to yours.</p>
+        <div class="error-summary" id="price-error-summary" tabindex="-1" role="alert" hidden>
+          <a href="#price">Enter the car's price.</a>
         </div>
 
-        <fieldset class="choice-group">
+        <div class="field">
+          <label for="price">Price before tax</label>
+          <p class="hint" id="price-hint">The advertised price, before dealer fees.</p>
+          <span class="money" id="price-box"><span class="prefix" aria-hidden="true">$</span><input type="text" id="price" name="price" inputmode="numeric" autocomplete="off" enterkeyhint="next" aria-describedby="price-hint price-error"></span>
+          <p class="field-error" id="price-error" hidden>Enter the car's price.</p>
+        </div>
+        <div class="field">
+          <label for="dealer-fees">Dealer fees (optional)</label>
+          <p class="hint" id="fees-hint">Admin and other dealer charges, added together.</p>
+          <span class="money"><span class="prefix" aria-hidden="true">$</span><input type="text" id="dealer-fees" name="dealerFees" inputmode="numeric" autocomplete="off" enterkeyhint="done" aria-describedby="fees-hint"></span>
+        </div>
+
+        <nav class="step-nav">
+          <button type="button" class="btn btn-primary" id="to-kind">Next: what kind of car</button>
+        </nav>
+      </section>
+
+      <!-- Question 2: what kind -->
+      <section class="step" data-step="2" aria-labelledby="step2-title" hidden>
+        <button type="button" class="back-link" data-go="1">← Back</button>
+        <h2 id="step2-title" tabindex="-1">What kind of car?</h2>
+
+        <fieldset>
           <legend>New or used?</legend>
           <div class="seg">
             <label><input type="radio" name="condition" value="used" checked><span>Used</span></label>
@@ -95,34 +102,34 @@
           </div>
         </fieldset>
 
-        <fieldset class="choice-group">
-          <legend>Electric or gas?</legend>
+        <fieldset>
+          <legend>Does it plug in?</legend>
           <div class="seg">
-            <label><input type="radio" name="fuel" value="ev" checked><span>Electric / plug-in</span></label>
-            <label><input type="radio" name="fuel" value="gas"><span>Gas / hybrid</span></label>
+            <label><input type="radio" name="fuel" value="ev" checked><span>Plug-in</span></label>
+            <label><input type="radio" name="fuel" value="gas"><span>Not plug-in</span></label>
           </div>
         </fieldset>
 
-        <details class="optional">
-          <summary>SAAQ estimated value <span class="hint">used cars, optional</span></summary>
+        <details class="optional" id="estimated-details">
+          <summary>Know the SAAQ estimated value? (optional)</summary>
           <div class="field">
-            <label for="estimated-value">Estimated value, if you know it</label>
-            <span class="money"><span aria-hidden="true">$</span><input type="number" id="estimated-value" name="estimatedValue" min="0" step="1" inputmode="decimal" placeholder="Leave blank if unknown"></span>
-            <p class="hint">QST is charged on this if it's higher than your price.</p>
+            <label for="estimated-value">Estimated value</label>
+            <p class="hint" id="estimated-hint">QST is charged on this if it's higher than your price.</p>
+            <span class="money"><span class="prefix" aria-hidden="true">$</span><input type="text" id="estimated-value" name="estimatedValue" inputmode="numeric" autocomplete="off" enterkeyhint="done" aria-describedby="estimated-hint"></span>
           </div>
         </details>
 
         <nav class="step-nav">
-          <button type="button" class="btn" data-go="0">Back</button>
-          <button type="button" class="btn btn-primary" data-go="2">Continue</button>
+          <button type="button" class="btn btn-primary" data-go="3">Next: getting it home</button>
         </nav>
       </section>
 
-      <!-- Step 2: getting it home -->
-      <section class="step" data-step="2" aria-labelledby="step2-title" hidden>
-        <h2 id="step2-title" tabindex="-1">Getting it home</h2>
+      <!-- Question 3: getting it home -->
+      <section class="step" data-step="3" aria-labelledby="step3-title" hidden>
+        <button type="button" class="back-link" data-go="2">← Back</button>
+        <h2 id="step3-title" tabindex="-1">Getting it home</h2>
 
-        <fieldset class="choice-group">
+        <fieldset>
           <legend>Drive it or ship it?</legend>
           <div class="seg">
             <label><input type="radio" name="transport" value="drive" checked><span>Drive it</span></label>
@@ -131,111 +138,149 @@
         </fieldset>
 
         <div class="field">
-          <label for="travel-cost" id="travel-cost-label">Your travel cost</label>
-          <span class="money"><span aria-hidden="true">$</span><input type="number" id="travel-cost" name="travelCost" min="0" step="1" inputmode="decimal"></span>
-          <p class="hint" id="travel-cost-hint">Flight or train, fuel, hotel. Your real number.</p>
+          <label for="travel-cost" id="travel-cost-label">Travel cost (optional)</label>
+          <p class="hint" id="travel-cost-hint">Flight, fuel, hotel — your best guess. Blank counts as $0.</p>
+          <span class="money"><span class="prefix" aria-hidden="true">$</span><input type="text" id="travel-cost" name="travelCost" inputmode="numeric" autocomplete="off" enterkeyhint="done" aria-describedby="travel-cost-hint"></span>
         </div>
 
-        <fieldset class="choice-group">
-          <legend>Winter tires included?</legend>
+        <fieldset>
+          <legend aria-describedby="winter-hint">Winter tires included, or already yours?</legend>
           <div class="seg">
             <label><input type="radio" name="winter" value="included" checked><span>Yes</span></label>
             <label><input type="radio" name="winter" value="not-included"><span>No</span></label>
           </div>
-          <p class="hint">Mandatory in Quebec, Dec 1 – Mar 15. “No” adds $800–$1,500.</p>
-        </fieldset>
-
-        <fieldset class="choice-group">
-          <legend>Will you register it in Quebec within 7 days of picking it up?</legend>
-          <div class="seg seg-3">
-            <label><input type="radio" name="tax-answer" value="yes" checked><span>Yes</span></label>
-            <label><input type="radio" name="tax-answer" value="no"><span>No</span></label>
-            <label><input type="radio" name="tax-answer" value="unsure"><span>Not sure</span></label>
-          </div>
-          <p class="hint">Yes: dealer charges GST 5%, QST at the SAAQ. No: full <span id="tax-hst">14%</span> HST, QST still due.</p>
+          <p class="hint hint-after" id="winter-hint">Mandatory in Quebec Dec 1 – Mar 15. “No” adds $800–$1,500.</p>
         </fieldset>
 
         <nav class="step-nav">
-          <button type="button" class="btn" data-go="1">Back</button>
-          <button type="button" class="btn btn-primary" data-go="3">Continue</button>
+          <button type="button" class="btn btn-primary" data-go="4">Next: the 7-day tax rule</button>
         </nav>
       </section>
 
-      <!-- Step 3: financing -->
-      <section class="step" data-step="3" aria-labelledby="step3-title" hidden>
-        <h2 id="step3-title" tabindex="-1">Financing</h2>
-        <p class="lede">Your assumptions, not a quote. Skip if you're paying cash.</p>
+      <!-- Question 4: the 7-day tax rule -->
+      <section class="step" data-step="4" aria-labelledby="step4-title" hidden>
+        <button type="button" class="back-link" data-go="3">← Back</button>
+        <h2 id="step4-title" tabindex="-1">Can you register it in Quebec within 7 days of pickup?</h2>
+        <p class="lede">This decides which tax the dealer charges. The dealer needs dated proof of your Quebec registration.</p>
 
-        <div class="field">
-          <label for="down-payment">Down payment</label>
-          <span class="money"><span aria-hidden="true">$</span><input type="number" id="down-payment" name="downPayment" min="0" step="1" inputmode="decimal"></span>
-        </div>
-        <div class="field-row">
+        <fieldset>
+          <legend>Register within 7 days?</legend>
+          <div class="tax-cards">
+            <label class="tax-card">
+              <input type="radio" name="tax-answer" value="yes">
+              <span>
+                <span class="tax-card-title">Yes</span>
+                <span class="tax-card-sub">Dealer charges GST 5%. QST at the SAAQ.</span>
+              </span>
+            </label>
+            <label class="tax-card">
+              <input type="radio" name="tax-answer" value="no">
+              <span>
+                <span class="tax-card-title">No</span>
+                <span class="tax-card-sub" id="tax-no-sub">Dealer charges full HST. QST still due.</span>
+              </span>
+            </label>
+            <label class="tax-card">
+              <input type="radio" name="tax-answer" value="unsure" checked>
+              <span>
+                <span class="tax-card-title">Not sure</span>
+                <span class="tax-card-sub">We'll show you both totals.</span>
+              </span>
+            </label>
+          </div>
+        </fieldset>
+
+        <nav class="step-nav">
+          <button type="button" class="btn btn-primary" data-go="5">Next: paying for it</button>
+        </nav>
+      </section>
+
+      <!-- Question 5: paying -->
+      <section class="step" data-step="5" aria-labelledby="step5-title" hidden>
+        <button type="button" class="back-link" data-go="4">← Back</button>
+        <h2 id="step5-title" tabindex="-1">How are you paying?</h2>
+
+        <fieldset>
+          <legend>Financing or cash?</legend>
+          <div class="seg">
+            <label><input type="radio" name="paying" value="financing" checked><span>Financing</span></label>
+            <label><input type="radio" name="paying" value="cash"><span>Cash</span></label>
+          </div>
+        </fieldset>
+
+        <div id="financing-fields">
+          <p class="lede">Example rate and term — change them to your quote. Not a quote itself.</p>
+          <div class="field">
+            <label for="down-payment">Down payment (optional)</label>
+            <span class="money"><span class="prefix" aria-hidden="true">$</span><input type="text" id="down-payment" name="downPayment" inputmode="numeric" autocomplete="off" enterkeyhint="next"></span>
+          </div>
           <div class="field">
             <label for="rate">Rate (%)</label>
-            <input type="number" id="rate" name="rate" min="0" step="0.01" inputmode="decimal">
+            <span class="plain-input" id="rate-box"><input type="text" id="rate" name="rate" inputmode="decimal" autocomplete="off" enterkeyhint="next"><span class="suffix" aria-hidden="true">%</span></span>
           </div>
           <div class="field">
             <label for="term">Term (months)</label>
-            <input type="number" id="term" name="term" min="0" step="1" inputmode="numeric">
+            <span class="plain-input" id="term-box"><input type="text" id="term" name="term" inputmode="numeric" autocomplete="off" enterkeyhint="done" aria-describedby="term-error"><span class="suffix" aria-hidden="true">months</span></span>
+            <p class="field-error" id="term-error" hidden>Enter a whole number of months (1–120), or pick Cash.</p>
+            <p class="field-error" id="rate-error" hidden>Enter a rate, like 7.99 — or 0 if it really is 0%.</p>
           </div>
         </div>
+        <p class="lede" id="cash-note" hidden>No monthly payment. The total is the total.</p>
 
         <nav class="step-nav">
-          <button type="button" class="btn" data-go="2">Back</button>
-          <button type="button" class="btn" id="skip-financing">Skip — paying cash</button>
-          <button type="button" class="btn btn-primary" id="use-financing">Continue</button>
+          <button type="button" class="btn btn-primary" id="to-number">See the total</button>
         </nav>
       </section>
 
-      <!-- Step 4: the number -->
-      <section class="step" data-step="4" aria-labelledby="step4-title" hidden>
-        <h2 id="step4-title" tabindex="-1">The number</h2>
+      <!-- The number -->
+      <section class="step" data-step="6" aria-labelledby="step6-title" hidden>
+        <button type="button" class="back-link no-print" data-go="5">← Back</button>
+        <h2 id="step6-title" tabindex="-1">The number</h2>
 
         <div class="summary">
-          <p class="summary-label">All-in, door to door</p>
+          <p class="summary-label" id="summary-label">Estimated total</p>
           <p class="summary-total" id="summary-total"></p>
+          <p class="range-note" id="range-note"></p>
           <p class="summary-monthly" id="summary-monthly"></p>
-          <p class="summary-route" id="summary-route"></p>
         </div>
         <p class="warning" id="unsure-note" hidden></p>
 
-        <button type="button" class="btn btn-quiet" id="breakdown-toggle" aria-expanded="false" aria-controls="breakdown">See the breakdown</button>
-        <div id="breakdown" hidden>
-          <div id="results"></div>
-          <p class="assumption" id="results-note"></p>
-        </div>
+        <p class="assumptions no-print" id="assumptions"></p>
 
-        <p class="disclaimer-line">General information, not legal or tax advice. Get the dealer's tax treatment in writing.</p>
+        <div id="results"></div>
+        <p class="assumption" id="results-note"></p>
 
-        <nav class="step-nav">
-          <button type="button" class="btn" data-go="3">Back</button>
-          <button type="button" class="btn btn-primary" data-go="5">See the checklist</button>
+        <p class="disclaimer-line">General information, not legal or tax advice. Rules checked <span class="verified-date">29 Dec 2026</span> and can change — confirm with the dealer, SAAQ, and CRA/Revenu Québec before you buy. Get the dealer's tax treatment in writing.</p>
+
+        <nav class="step-nav no-print">
+          <button type="button" class="btn btn-primary" data-go="7">See the checklist</button>
         </nav>
       </section>
 
-      <!-- Step 5: the checklist -->
-      <section class="step" data-step="5" aria-labelledby="step5-title" hidden>
-        <h2 id="step5-title" tabindex="-1">The checklist</h2>
+      <!-- The checklist -->
+      <section class="step" data-step="7" aria-labelledby="step7-title" hidden>
+        <button type="button" class="back-link no-print" id="checklist-back">← Back</button>
+        <h2 id="step7-title" tabindex="-1">The checklist</h2>
         <p class="print-total" id="print-total"></p>
-        <div class="phase-tabs no-print" id="phase-tabs" role="tablist" aria-label="Checklist phases"></div>
+        <p class="confidence-legend"><span id="phase-count">Four phases</span>, in order. Sources checked <span class="verified-date">29 Dec 2026</span>.<br>
+          Verified = official source. Estimate = budget range. Confirm = ask in writing.</p>
+        <div class="phase-bar no-print" id="phase-bar" aria-label="Checklist phases"></div>
         <div id="checklist"></div>
 
         <nav class="step-nav no-print">
-          <button type="button" class="btn" data-go="4">Back</button>
-          <button type="button" class="btn" id="print-button">Print it all</button>
           <button type="button" class="btn btn-primary" id="next-phase">Next phase</button>
+          <button type="button" class="btn btn-secondary" id="print-button">Print it all</button>
         </nav>
       </section>
 
     </form>
   </main>
 
-  <footer class="colophon">
-    <p>CrossProvince · open source (<a href="https://github.com/SebastienNovak/crossprovince/blob/prod/LICENSE" rel="noopener">MPL-2.0</a>) ·
-      <a href="https://github.com/SebastienNovak/crossprovince" rel="noopener">GitHub</a> ·
-      rules verified 2026-12-29 · nothing you type leaves your browser.</p>
-    <p>General information, not legal or tax advice.</p>
+  <footer class="colophon" id="colophon">
+    <p>CrossProvince · open source (<a href="https://github.com/SebastienNovak/crossprovince/blob/prod/LICENSE" rel="noopener noreferrer">MPL-2.0</a>) ·
+      <a href="https://github.com/SebastienNovak/crossprovince" rel="noopener noreferrer">GitHub</a></p>
+    <p>No accounts, no cookies, no analytics. Your numbers stay in your browser except route, price and fees in the share link. Hosted on GitHub Pages, which sees standard server logs (like your IP address).</p>
+    <p>General information, not legal or tax advice. Rules checked <span class="verified-date">29 Dec 2026</span> and can change.</p>
   </footer>
 </div>
 
